@@ -4,8 +4,12 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "./auth";
 import { AppLayout } from "./components/AppLayout";
+import { AccountsPage } from "./pages/AccountsPage";
+import { CategoriesPage } from "./pages/CategoriesPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
+import { PayeesPage } from "./pages/PayeesPage";
+import { RegisterPage } from "./pages/RegisterPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -31,6 +35,10 @@ export function App() {
         }
       >
         <Route index element={<DashboardPage />} />
+        <Route path="accounts" element={<AccountsPage />} />
+        <Route path="accounts/:accountId" element={<RegisterPage />} />
+        <Route path="categories" element={<CategoriesPage />} />
+        <Route path="payees" element={<PayeesPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

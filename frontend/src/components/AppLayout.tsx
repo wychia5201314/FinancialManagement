@@ -1,15 +1,21 @@
-import { AppShell, Burger, Group, NavLink, Text, Button } from "@mantine/core";
+import { AppShell, Burger, Button, Group, NavLink, ScrollArea, Text } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { useQuery } from "@tanstack/react-query";
 import { NavLink as RouterLink, Outlet, useLocation } from "react-router-dom";
 
+import { ledgerApi } from "../api/ledger";
+import { isMoneyAccount } from "../accountKinds";
 import { useAuth } from "../auth";
+import { formatAmount } from "../lib";
 
 const NAV = [
   { to: "/", label: "Dashboard" },
-  { to: "/accounts", label: "Accounts", soon: "Phase 1" },
+  { to: "/accounts", label: "Accounts" },
+  { to: "/categories", label: "Categories" },
+  { to: "/payees", label: "Payees" },
+  { to: "/import", label: "Import", soon: "Phase 2" },
   { to: "/budget", label: "Budget", soon: "Phase 3" },
   { to: "/reports", label: "Reports", soon: "Phase 4" },
-  { to: "/import", label: "Import", soon: "Phase 2" },
   { to: "/settings", label: "Settings" },
 ];
 
@@ -17,13 +23,11 @@ export function AppLayout() {
   const [opened, { toggle, close }] = useDisclosure();
   const { me, logout } = useAuth();
   const location = useLocation();
+  const accounts = useQuery({ queryKey: ["accounts"], queryFn: ledgerApi.accounts });
+  const open = (accounts.data ?? []).filter((a) => isMoneyAccount(a) && !a.is_closed);
 
   return (
-    <AppShell
-      header={{ height: 56 }}
-      navbar={{ width: 220, breakpoint: "sm", collapsed: { mobile: !opened } }}
-      padding="md"
-    >
+    <AppShell header={{ height: 56 }} navbar={{ width: 250, breakpoint: "sm", collapsed: { mobile: !opened } }} padding="md">
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between">
           <Group>
@@ -41,18 +45,43 @@ export function AppLayout() {
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="xs">
-        {NAV.map((item) => (
-          <NavLink
-            key={item.to}
-            component={RouterLink}
-            to={item.to}
-            label={item.label}
-            description={item.soon ? `Coming in ${item.soon}` : undefined}
-            disabled={!!item.soon}
-            active={location.pathname === item.to}
-            onClick={close}
-          />
-        ))}
+        <AppShell.Section grow component={ScrollArea}>
+          {NAV.map((item) => (
+            <div key={item.to}>
+              <NavLink
+                component={RouterLink}
+                to={item.to}
+                label={item.label}
+                description={item.soon ? `Coming in ${item.soon}` : undefined}
+                disabled={!!item.soon}
+                active={location.pathname === item.to}
+                onClick={close}
+              />
+              {item.to === "/accounts" &&
+                open.map((a) => (
+                  <NavLink
+                    key={a.id}
+                    component={RouterLink}
+                    to={`/accounts/${a.id}`}
+                    onClick={close}
+                    active={location.pathname === `/accounts/${a.id}`}
+                    pl={28}
+                    py={4}
+                    label={
+                      <Group justify="space-between" wrap="nowrap" gap="xs">
+                        <Text size="sm" truncate>
+                          {a.name}
+                        </Text>
+                        <Text size="xs" c={Number(a.balance) < 0 ? "red.7" : "dimmed"} style={{ fontVariantNumeric: "tabular-nums" }}>
+                          {formatAmount(a.balance)}
+                        </Text>
+                      </Group>
+                    }
+                  />
+                ))}
+            </div>
+          ))}
+        </AppShell.Section>
       </AppShell.Navbar>
       <AppShell.Main>
         <Outlet />

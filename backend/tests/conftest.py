@@ -10,6 +10,8 @@ os.environ.setdefault(
 os.environ.setdefault("ENCRYPTION_KEY", "q0eD3T1fXzR5m3cR9GmS3e1g2iYcV8b7Qm6vZpR2k1E=")
 os.environ["COOKIE_SECURE"] = "false"  # the test client talks plain http
 
+import importlib.util  # noqa: E402
+
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
@@ -34,13 +36,28 @@ def migrated_db() -> Iterator[None]:
     yield
 
 
+def _load_seed():
+    path = os.path.join(BACKEND_DIR, "migrations", "versions", "0002_ledger.py")
+    spec = importlib.util.spec_from_file_location("ledger_migration", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.seed
+
+
+seed_ledger = _load_seed()
+
+
 @pytest.fixture(autouse=True)
 def clean_tables() -> Iterator[None]:
     yield
     with get_engine().begin() as conn:
         conn.execute(
-            text("TRUNCATE app_user, user_session, recovery_code, audit_log RESTART IDENTITY")
+            text(
+                "TRUNCATE app_user, user_session, recovery_code, audit_log,"
+                " txn_tag, tag, posting, txn, payee, account RESTART IDENTITY CASCADE"
+            )
         )
+        seed_ledger(conn)
 
 
 @pytest.fixture

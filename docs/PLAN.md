@@ -243,7 +243,7 @@ The UI only shows *one line* in the Visa register: **Lunch, Dining, −25.00**.
 | Phase | Scope | Status / effort* |
 |---|---|---|
 | **0. Foundation** | Repo, Docker Compose (Postgres, API, Caddy, nightly backup), FastAPI + React skeleton, password + mandatory TOTP 2FA with recovery codes, session security, audit log, CI | ✅ **Done** (8 Dec 2026) |
-| **1. Core ledger (MVP)** | Chart of accounts (incl. EPF/ASB/credit card subtypes), categories, payees, tags, register with split and transfer entry, balanced-entry enforcement in the database, search/filter, MYR formatting | 3–4 weeks |
+| **1. Core ledger (MVP)** | Chart of accounts (incl. EPF/ASB/credit card subtypes), categories, payees, tags, register with split and transfer entry, balanced-entry enforcement in the database, search/filter, MYR formatting | ✅ **Done** (9 Dec 2026) |
 | **2. Quicken migration (banking) + imports** | QIF importer for 10 years of Quicken for Windows banking, card, cash and loan accounts, with staging and review; Malaysian bank CSV templates; duplicate detection; categorisation rules; transfer matching. **Exit criterion: every account balance agrees with Quicken to the sen at each of the 10 year-ends.** | 3–4 weeks |
 | **3. Budgeting + dashboard** | Monthly/annual budget grid, budget vs actual, rollover, sinking funds, dashboard tiles | 2–3 weeks |
 | **4. Reports** | Net worth, income & expense, cash flow, **LHDN tax-relief summary by YA**, trends, CSV/PDF export | 2–3 weeks |
@@ -301,3 +301,34 @@ FinancialManagement/
 - **Deployment:** `docker-compose.yml` runs Postgres, the API, Caddy and a backup job. Caddy serves the UI, provides HTTPS and sets strict security headers. The backup job writes a nightly `pg_dump` at 02:00 MYT and keeps 30 days. `scripts/restore.sh` restores a backup.
 - **CI:** GitHub Actions run ruff, pytest against Postgres, TypeScript type checks, vitest and the Docker image builds.
 - **Tests:** 16 backend tests and 5 frontend tests. The full stack was also checked end to end in a browser.
+
+## 10. Phase 1: what was built
+
+**Data and rules (backend)**
+- **Migration `0002`** adds `account`, `payee`, `tag`, `txn`, `posting` and `txn_tag`. It also seeds three system accounts (Opening Balance Equity, Uncategorised, Uncategorised Income) and 73 default Malaysian categories, such as Transport › Tolls, Taxes › Income Tax (PCB), Taxes › SOCSO & EIS, and Giving › Zakat.
+- **Every transaction balances, enforced by the database.** A trigger rejects any transaction whose postings don't sum to exactly 0.00, or that has fewer than two postings, even if the API is bypassed. The API also gives a plain-English error first.
+- **Money is exact.** Amounts are stored as `NUMERIC(19,4)`, the API accepts at most 2 decimals, and amounts are always sent as strings. The screens do their sums in whole sen, never in floating point.
+- **Sign convention:** debit is positive. Liabilities show as negative (money owed), and net worth is the sum of all asset and liability balances.
+- **Account kinds:** current, savings, cash, e-wallet, fixed deposit, EPF, ASB, Tabung Haji, PRS, SSPN, investment, property, vehicle, money owed to me, credit card, home loan, hire purchase, personal loan and PTPTN.
+- **Opening balances** are recorded as a transaction against Opening Balance Equity, as Quicken does.
+- **Controls:**
+  - *Void* keeps a transaction on record but takes it out of every balance.
+  - *Delete* removes it, keeping a full copy in the audit log. Every create, edit, void, delete and cleared change is audited.
+  - Reconciled transactions are locked; the reconciliation wizard comes in Phase 6.
+  - Accounts with history can be closed only at a zero balance, and are never deleted.
+  - A category in use can be deleted only by moving its transactions to another category.
+- **Payees** are created automatically and learn their default category.
+- **Register:** newest first, with a true running balance even when filtered. You can search by payee, memo, reference or amount, and filter by date range.
+- **Dashboard summary:** net worth, assets and liabilities at month end; income, spending and savings rate for the month.
+
+**Screens**
+- **Dashboard:** real figures, with a month picker.
+- **Accounts:** grouped by kind, with totals and net worth. You can add, edit, close and reopen accounts.
+- **Account register:** Quicken-style entry form with payee autocomplete, category or transfer, withdrawal or deposit (charge or payment for cards), memo, tags and cleared status. The split editor shows how much is left to assign, and negative lines handle deductions such as EPF and PCB from salary. Click a row to edit, void or delete it. Click the cleared mark to toggle it.
+- **Categories** (two-level tree: add, rename, move, delete with reassignment) and **Payees** (rename, default category).
+- **Dates** always display and accept DD/MM/YYYY, whatever the browser's language setting.
+- **Phones:** the register becomes a compact list, with the entry form behind a "+ New transaction" button.
+
+**Verification**
+- 41 backend tests and 10 frontend tests.
+- A full browser walkthrough: four accounts, a purchase, a bill, two transfers, a salary split into EPF, PCB and SOCSO, an edit, a void, a delete, cleared toggles, search and a typed date. All balances matched hand calculations to the sen. For example, net worth was RM 103,386.17 and the savings rate 82.7%.

@@ -1,7 +1,8 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import auth, health
+from app.api import auth, health, ledger
+from app.services.ledger import LedgerError
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 CSRF_HEADER = "x-requested-with"
@@ -25,8 +26,13 @@ def create_app() -> FastAPI:
             return JSONResponse({"detail": "Missing X-Requested-With header."}, status_code=403)
         return await call_next(request)
 
+    @app.exception_handler(LedgerError)
+    async def ledger_error(_request: Request, exc: LedgerError):
+        return JSONResponse({"detail": str(exc)}, status_code=exc.status_code)
+
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(ledger.router)
     return app
 
 
