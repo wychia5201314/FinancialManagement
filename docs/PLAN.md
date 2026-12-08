@@ -2,6 +2,17 @@
 
 **Goal:** Replace Quicken with a self-owned, web-based app (browser front end and a real database) that works the same way on **Windows and macOS**. It tracks daily income and expenses, budgets and net worth, and keeps the accounting discipline that makes the numbers trustworthy.
 
+## Decisions (8 Dec 2026)
+
+| Question | Decision | What it changes |
+|---|---|---|
+| Country / base currency | **Malaysia, MYR** | Amounts shown as `RM 1,234.50`; time zone Asia/Kuala_Lumpur; LHDN tax-relief reporting; Malaysian bank CSV formats; EPF/ASB/PRS/SSPN account types |
+| Users | **Single user (owner only)** | No household roles; one account created from the server console |
+| Hosting | **Cloud server** | Docker Compose on a small VPS, HTTPS by Caddy, reached privately through Tailscale (see §2) |
+| Quicken | **Quicken for Windows, 10 years of history** | QIF export is the migration path; balances checked at every year-end, not only today |
+| Investments | **Yes, tracked in Quicken** | Investments move from "later" into the core roadmap (Phase 5), since their history must be migrated before Quicken is retired |
+| Who builds | **Claude builds phase by phase; owner reviews** | Each phase lands as reviewable commits on `feat/new-development` with tests and a short demo checklist |
+
 ---
 
 ## 1. Guiding principles (the accountant's view)
@@ -56,7 +67,7 @@
 | **B. Small cloud VPS** (DigitalOcean, Hetzner, Lightsail) | ~US$5–10/mo | Always available, easy off-site | Data lives with a provider (encrypt the backups) |
 | **C. Run locally on one laptop** | free | Simplest start | Only reachable when that laptop is on; the other machine needs the network |
 
-**Recommendation:** start with **C** during development, then move to **A or B** with Tailscale, so the Windows PC and the Mac both reach the *same* database at all times. Never keep two copies of the database and try to sync them.
+**Decision: B, a cloud VPS.** Choose a Singapore or Malaysia region for low latency from Malaysia, with 2 vCPU and 2–4 GB RAM (about US$12–24 a month on DigitalOcean, Linode, Vultr, Lightsail, or AWS `ap-southeast-5`). Both the Windows PC and the Mac use the *same* database through the browser. Never keep two copies of the database and try to sync them. The server is reached through **Tailscale**, so the app is not exposed to the public internet.
 
 ---
 
@@ -112,6 +123,14 @@ Everything can be exported to **CSV/Excel and PDF**.
 - **Loans:** amortisation schedule that splits each payment into principal and interest.
 - **Household mode:** multiple users with roles (owner/viewer).
 - **Mobile PWA** for quick expense capture on the go (installable from the browser, no app store needed).
+
+### 3.7 Malaysia-specific requirements
+- **Currency and formatting:** MYR with 2 decimals; foreign-currency accounts (e.g. USD brokerage, SGD savings) with a daily FX-rate table and reports converted to MYR.
+- **LHDN income tax reliefs:** expense categories can be tagged with a *relief group* (e.g. lifestyle, medical, parents' medical, education fees, EPF + life insurance, PRS, SSPN, SOCSO, childcare, EV charging). Each **year of assessment** has its own relief cap table, because the caps change with each Budget. Nothing is hard-coded. The tax report shows claimed vs cap per relief for a YA, plus a list of receipts, to support e-Filing (keep receipts for 7 years).
+- **Retirement and savings vehicles:** EPF/KWSP (Akaun Persaraan, Akaun Sejahtera, Akaun Fleksibel), ASB/ASNB units, Tabung Haji, PRS and SSPN as asset account subtypes. Each can hold a balance with dividend postings, and can be tracked as an investment where that makes sense.
+- **Investments:** Bursa Malaysia shares (board lots of 100 units), unit trusts, and foreign stocks/ETFs held in USD; dividends (single-tier, tax-exempt in Malaysia); bonus issues, rights issues and share splits.
+- **Bank imports:** Malaysian banks (Maybank2u, CIMB Clicks, Public Bank, RHB, Hong Leong, etc.) mostly offer CSV or PDF statements, and OFX rarely. The importer ships **per-bank CSV mapping templates**, and PDF statement parsing is a later enhancement. No consumer bank-feed aggregator has good Malaysian coverage today, so bank feeds are out of scope.
+- **Data protection (PDPA):** host in-region (AWS Malaysia `ap-southeast-5`, or a Singapore-region VPS), use an encrypted disk and encrypted off-site backups.
 
 ---
 
@@ -221,22 +240,23 @@ The UI only shows *one line* in the Visa register: **Lunch, Dining, −25.00**.
 
 ## 6. Delivery roadmap
 
-| Phase | Scope | Est. effort* |
+| Phase | Scope | Status / effort* |
 |---|---|---|
-| **0. Foundation** | Repo, Docker Compose, Postgres, FastAPI and React skeleton, auth + 2FA, CI (lint/tests), migrations | 1–2 weeks |
-| **1. Core ledger (MVP)** | Accounts, categories, payees, register with split and transfer entry, balanced-entry enforcement, search/filter | 3–4 weeks |
-| **2. Quicken migration + imports** | QIF/CSV/OFX import wizard with staging, duplicate detection, categorisation rules, transfer matching. **Exit criterion: balances agree with Quicken to the cent.** | 2–3 weeks |
-| **3. Budgeting + dashboard** | Monthly/annual budget grid, budget vs actual, rollover, dashboard tiles | 2–3 weeks |
-| **4. Reports** | Net worth, income & expense, cash flow, tax summary, trends, CSV/PDF export | 2 weeks |
-| **5. Controls** | Reconciliation wizard, period lock, audit log, integrity report, scheduled transactions | 2 weeks |
-| **6. Hardening & go-live** | Backups and restore test, deploy to home server/VPS, Tailscale, 1-month **parallel run with Quicken** | 1–2 weeks + 1 month parallel |
-| **7. Enhancements** | Investments, multi-currency, loans, receipts OCR, PWA, bank feeds | ongoing |
+| **0. Foundation** | Repo, Docker Compose (Postgres, API, Caddy, nightly backup), FastAPI + React skeleton, password + mandatory TOTP 2FA with recovery codes, session security, audit log, CI | ✅ **Done** (8 Dec 2026) |
+| **1. Core ledger (MVP)** | Chart of accounts (incl. EPF/ASB/credit card subtypes), categories, payees, tags, register with split and transfer entry, balanced-entry enforcement in the database, search/filter, MYR formatting | 3–4 weeks |
+| **2. Quicken migration (banking) + imports** | QIF importer for 10 years of Quicken for Windows banking, card, cash and loan accounts, with staging and review; Malaysian bank CSV templates; duplicate detection; categorisation rules; transfer matching. **Exit criterion: every account balance agrees with Quicken to the sen at each of the 10 year-ends.** | 3–4 weeks |
+| **3. Budgeting + dashboard** | Monthly/annual budget grid, budget vs actual, rollover, sinking funds, dashboard tiles | 2–3 weeks |
+| **4. Reports** | Net worth, income & expense, cash flow, **LHDN tax-relief summary by YA**, trends, CSV/PDF export | 2–3 weeks |
+| **5. Investments + multi-currency** | Securities, prices, lots (average cost, as used in Malaysia), dividends, corporate actions, migration of Quicken investment history, USD/SGD accounts and FX rates. **Exit: holdings and cost basis match Quicken.** | 4–5 weeks |
+| **6. Controls** | Reconciliation wizard, period lock, integrity report, scheduled transactions | 2 weeks |
+| **7. Go-live on cloud** | VPS provisioning, Tailscale, off-site encrypted backups, tested restore, **1-month parallel run with Quicken** | 1–2 weeks + 1 month parallel |
+| **8. Enhancements** | Loans/amortisation, receipt capture and OCR, PDF statement import, phone PWA | ongoing |
 
-\*Part-time solo developer estimates (with AI assistance). The MVP for daily use (phases 0–3) is about 2–3 months.
+\*Estimates are for steady part-time review cycles. The app is usable for daily entry after Phase 3. Quicken can be retired after Phase 7.
 
 ### Go-live checklist (from Quicken)
 1. Freeze Quicken at a month-end and reconcile every account in Quicken first.
-2. Export and import all history. Compare **every account balance** and **YTD income/expense by category**. Both must match exactly.
+2. In Quicken for Windows: *File › Export › QIF File*, choose **All accounts** and tick transactions, account list, category list, memorized payees and security list. Import into staging. Compare **every account balance at each year-end for all 10 years**, the **income/expense totals by category for each year**, and **investment holdings and cost basis**. All must match exactly.
 3. Run both systems in parallel for one month, then close Quicken after one more month-end reconciliation.
 4. Keep the final Quicken data file and exports archived (read-only) for record retention (typically 7 years for tax purposes).
 
@@ -266,10 +286,18 @@ FinancialManagement/
 
 ---
 
-## 9. Open decisions (need your input)
-1. **Country and base currency.** These drive tax categories, bank file formats and the choice of bank-feed provider.
-2. **Users.** Just you, or the household (spouse/family) with separate logins?
-3. **Hosting.** Home server or cloud VPS (see §2)?
-4. **Quicken edition.** Windows or Mac, and how many years of history to migrate?
-5. **Investments.** Do you track brokerage/retirement holdings in Quicken today, and at what depth (balances only or full lots)?
-6. **Who builds it.** Do you want to code it yourself with Claude's help, or have Claude generate most of it phase by phase for your review?
+## 9. Phase 0: what was built
+
+- **Backend** (`backend/`): FastAPI app, SQLAlchemy models, an Alembic migration (`0001`) for `app_user`, `user_session`, `recovery_code` and `audit_log`, and the CLI (`create-user`, `reset-2fa`).
+- **Security:**
+  - Argon2 password hashing, with a minimum of 12 characters.
+  - Mandatory TOTP two-factor sign-in. The secret is stored encrypted, and a code can't be used twice.
+  - 10 one-time recovery codes, stored hashed.
+  - Server-side sessions with a 60-minute idle timeout and a 12-hour maximum. The session token is replaced after sign-in.
+  - HttpOnly, SameSite=Strict cookies, plus a CSRF header check.
+  - Lockout for 15 minutes after 5 failed attempts.
+  - Every security event is written to the audit log.
+- **Frontend** (`frontend/`): React + TypeScript + Mantine, with sign-in, QR enrolment, recovery codes, the app layout, a placeholder dashboard and Settings (change password, new recovery codes).
+- **Deployment:** `docker-compose.yml` runs Postgres, the API, Caddy and a backup job. Caddy serves the UI, provides HTTPS and sets strict security headers. The backup job writes a nightly `pg_dump` at 02:00 MYT and keeps 30 days. `scripts/restore.sh` restores a backup.
+- **CI:** GitHub Actions run ruff, pytest against Postgres, TypeScript type checks, vitest and the Docker image builds.
+- **Tests:** 16 backend tests and 5 frontend tests. The full stack was also checked end to end in a browser.
