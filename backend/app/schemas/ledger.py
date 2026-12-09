@@ -67,7 +67,9 @@ class PostingIn(BaseModel):
     account_id: int
     amount: MoneyIn
     memo: str | None = Field(default=None, max_length=500)
-    cleared: Literal["U", "C"] = "U"
+    # "R" is accepted only when editing a reconciled transaction, for the lines that
+    # were already reconciled; reconciling itself is done by the reconciliation wizard.
+    cleared: Literal["U", "C", "R"] = "U"
 
     _clean = field_validator("memo")(_strip)
 

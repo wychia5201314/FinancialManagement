@@ -54,7 +54,8 @@ def clean_tables() -> Iterator[None]:
         conn.execute(
             text(
                 "TRUNCATE app_user, user_session, recovery_code, audit_log,"
-                " txn_tag, tag, posting, txn, payee, account RESTART IDENTITY CASCADE"
+                " txn_tag, tag, posting, txn, payee, import_rule, csv_profile, import_batch,"
+                " account RESTART IDENTITY CASCADE"
             )
         )
         seed_ledger(conn)

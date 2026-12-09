@@ -334,6 +334,39 @@ def _check_editable(txn: Txn) -> None:
         raise LedgerError("This transaction is reconciled and locked. Unreconcile it first.", 409)
 
 
+def _reconciled_lines(txn: Txn, data: TxnIn) -> list[int]:
+    """A reconciled transaction may still change category, payee, memo or tags, but not
+    its date or any reconciled account's amount. Returns the new postings that stay R."""
+    locked = [p for p in txn.postings if p.cleared == "R"]
+    if not locked:
+        return []
+    message = (
+        "This transaction is reconciled: its date and the reconciled amounts cannot change. "
+        "Unreconcile it first."
+    )
+    if data.date != txn.txn_date:
+        raise LedgerError(message, 409)
+    keep: list[int] = []
+    for p in locked:
+        i = next(
+            (
+                i
+                for i, q in enumerate(data.postings)
+                if i not in keep and q.account_id == p.account_id and q.amount == p.amount
+            ),
+            None,
+        )
+        if i is None:
+            raise LedgerError(message, 409)
+        keep.append(i)
+    return keep
+
+
+def _check_no_new_reconciled(data: TxnIn, keep: list[int]) -> None:
+    if any(q.cleared == "R" and i not in keep for i, q in enumerate(data.postings)):
+        raise LedgerError("Only reconciliation can mark a line as reconciled (R).")
+
+
 def _apply(db: Session, txn: Txn, data: TxnIn, accounts: dict[int, Account]) -> None:
     txn.txn_date = data.date
     txn.payee = _find_or_create_payee(db, data.payee)
@@ -371,6 +404,7 @@ def txn_snapshot(txn: Txn) -> dict[str, Any]:
 
 
 def create_txn(db: Session, data: TxnIn, user_id: int) -> Txn:
+    _check_no_new_reconciled(data, [])
     accounts = _validate(db, data, None)
     txn = Txn(status="POSTED")
     _apply(db, txn, data, accounts)
@@ -384,12 +418,15 @@ def create_txn(db: Session, data: TxnIn, user_id: int) -> Txn:
 
 def update_txn(db: Session, txn_id: int, data: TxnIn, user_id: int) -> Txn:
     txn = get_txn(db, txn_id)
-    _check_editable(txn)
     if txn.status == "VOID":
         raise LedgerError("A voided transaction cannot be edited.", 409)
+    keep = _reconciled_lines(txn, data)
+    _check_no_new_reconciled(data, keep)
     accounts = _validate(db, data, txn)
     before = txn_snapshot(txn)
     _apply(db, txn, data, accounts)
+    for i in keep:
+        txn.postings[i].cleared = "R"
     db.flush()
     audit.record(
         db,
@@ -634,3 +671,51 @@ def update_payee(
         after={"name": payee.name, "default_account_id": payee.default_account_id},
     )
     return payee
+
+
+def merge_payees(db: Session, source_ids: list[int], target_id: int, user_id: int) -> Payee:
+    """Fold several spellings of one payee into one; their transactions move with them."""
+    target = db.get(Payee, target_id)
+    if target is None:
+        raise not_found("Payee")
+    wanted = set(source_ids) - {target.id}
+    if not wanted:
+        raise LedgerError("Choose at least one other payee to merge.")
+    sources = list(db.scalars(select(Payee).where(Payee.id.in_(wanted))))
+    if len(sources) != len(wanted):
+        raise not_found("Payee")
+    ids = [p.id for p in sources]
+    moved = db.execute(update(Txn).where(Txn.payee_id.in_(ids)).values(payee_id=target.id)).rowcount
+    if target.default_account_id is None:
+        target.default_account_id = next(
+            (p.default_account_id for p in sources if p.default_account_id), None
+        )
+    audit.record(
+        db,
+        "payee.merged",
+        user_id=user_id,
+        entity="payee",
+        entity_id=target.id,
+        before={"merged": [p.name for p in sources]},
+        after={"name": target.name, "transactions_moved": moved},
+    )
+    for p in sources:
+        db.delete(p)
+    return target
+
+
+def delete_unused_payees(db: Session, user_id: int) -> int:
+    unused = list(
+        db.scalars(select(Payee).where(~select(Txn.id).where(Txn.payee_id == Payee.id).exists()))
+    )
+    for p in unused:
+        db.delete(p)
+    if unused:
+        audit.record(
+            db,
+            "payee.deleted_unused",
+            user_id=user_id,
+            entity="payee",
+            before={"names": [p.name for p in unused][:500]},
+        )
+    return len(unused)

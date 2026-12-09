@@ -112,6 +112,9 @@ export const ledgerApi = {
   payees: () => api<Payee[]>("/payees"),
   updatePayee: (id: number, body: { name?: string; default_account_id?: number | null }) =>
     api<Payee>(`/payees/${id}`, { method: "PATCH", body }),
+  mergePayees: (source_ids: number[], target_id: number) =>
+    api<Payee>("/payees/merge", { method: "POST", body: { source_ids, target_id } }),
+  deleteUnusedPayees: () => api<{ removed: number }>("/payees/delete-unused", { method: "POST" }),
   tags: () => api<string[]>("/tags"),
   summary: (month: string) => api<Summary>(`/summary?month=${month}`),
 };

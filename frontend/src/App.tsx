@@ -7,9 +7,12 @@ import { AppLayout } from "./components/AppLayout";
 import { AccountsPage } from "./pages/AccountsPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { ImportPage } from "./pages/ImportPage";
+import { ImportReviewPage } from "./pages/ImportReviewPage";
 import { LoginPage } from "./pages/LoginPage";
 import { PayeesPage } from "./pages/PayeesPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { RulesPage } from "./pages/RulesPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -39,6 +42,9 @@ export function App() {
         <Route path="accounts/:accountId" element={<RegisterPage />} />
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="payees" element={<PayeesPage />} />
+        <Route path="import" element={<ImportPage />} />
+        <Route path="import/:batchId" element={<ImportReviewPage />} />
+        <Route path="rules" element={<RulesPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

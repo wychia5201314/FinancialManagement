@@ -96,6 +96,10 @@ class Account(TimestampMixin, Base):
     system_code: Mapped[str | None] = mapped_column(String(32), unique=True)
     is_closed: Mapped[bool] = mapped_column(default=False)
     sort_order: Mapped[int] = mapped_column(default=0)
+    # Set when an import created this account or category (removed again on undo if unused).
+    import_batch_id: Mapped[int | None] = mapped_column(
+        ForeignKey("import_batch.id", ondelete="SET NULL")
+    )
 
     parent: Mapped["Account | None"] = relationship(remote_side="Account.id")
 
@@ -112,6 +116,9 @@ class Payee(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(200))
     default_account_id: Mapped[int | None] = mapped_column(
         ForeignKey("account.id", ondelete="SET NULL")
+    )
+    import_batch_id: Mapped[int | None] = mapped_column(
+        ForeignKey("import_batch.id", ondelete="SET NULL")
     )
 
 
@@ -143,6 +150,11 @@ class Txn(TimestampMixin, Base):
     memo: Mapped[str | None]
     reference: Mapped[str | None] = mapped_column(String(64))  # cheque no., bank reference
     status: Mapped[str] = mapped_column(String(8), default="POSTED")
+    import_batch_id: Mapped[int | None] = mapped_column(
+        ForeignKey("import_batch.id", ondelete="SET NULL"), index=True
+    )
+    # Fingerprint of the bank statement row this came from, to spot re-imports.
+    import_ref: Mapped[str | None] = mapped_column(String(64), index=True)
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
     payee: Mapped[Payee | None] = relationship()

@@ -233,7 +233,11 @@ export function TransactionForm({
         <Stack gap="sm">
           <Group justify="space-between">
             <Text fw={600}>{editing ? (isVoid ? "Voided transaction" : "Edit transaction") : "New transaction"}</Text>
-            {locked && <Text size="sm" c="dimmed">Reconciled and locked</Text>}
+            {locked && (
+              <Text size="sm" c="dimmed">
+                Reconciled: the date and amount are fixed; category, payee and memo can change
+              </Text>
+            )}
           </Group>
           {error && (
             <Alert color="red" role="alert" py="xs">
@@ -241,7 +245,7 @@ export function TransactionForm({
             </Alert>
           )}
           <Group grow align="flex-start" wrap="wrap">
-            <DateField label="Date" required value={s.date} onChange={(v) => set("date", v)} maw={170} />
+            <DateField label="Date" required value={s.date} onChange={(v) => set("date", v)} maw={170} disabled={locked} />
             <TextInput label="Ref / cheque no." value={s.reference} onChange={(e) => set("reference", e.currentTarget.value)} maw={150} />
             <Autocomplete
               label="Payee"
@@ -272,6 +276,7 @@ export function TransactionForm({
               placeholder="0.00"
               inputMode="decimal"
               value={s.outAmount}
+              disabled={locked}
               onChange={(e) => set("outAmount", e.currentTarget.value)}
               maw={170}
               styles={{ input: { textAlign: "right" } }}
@@ -281,6 +286,7 @@ export function TransactionForm({
               placeholder="0.00"
               inputMode="decimal"
               value={s.inAmount}
+              disabled={locked}
               onChange={(e) => set("inAmount", e.currentTarget.value)}
               maw={170}
               styles={{ input: { textAlign: "right" } }}
@@ -397,7 +403,7 @@ export function TransactionForm({
                   Cancel
                 </Button>
               )}
-              {!isVoid && !locked && (
+              {!isVoid && (
                 <Button type="submit" loading={save.isPending}>
                   {editing ? "Save changes" : "Record"}
                 </Button>

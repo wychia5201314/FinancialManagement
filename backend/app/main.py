@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import auth, health, ledger
+from app.api import auth, health, imports, ledger, rules
 from app.services.ledger import LedgerError
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -33,6 +33,8 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(ledger.router)
+    app.include_router(imports.router)
+    app.include_router(rules.router)
     return app
 
 

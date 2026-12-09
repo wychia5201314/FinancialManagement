@@ -284,6 +284,51 @@ def test_reconciled_transactions_are_locked(api, db):
     assert api.put(f"/api/postings/{pid}/cleared", json={"cleared": "U"}).status_code == 409
 
 
+def test_reconciled_transaction_can_be_recategorised_but_not_changed(api, db):
+    bank = new_account(api, "Maybank", opening="100")
+    groceries, dining = cat(api, "Food : Groceries"), cat(api, "Food : Dining Out")
+    t = spend(api, bank["id"], groceries, "40")
+    db.execute(
+        text("UPDATE posting SET cleared = 'R' WHERE txn_id = :t AND account_id = :a"),
+        {"t": t["id"], "a": bank["id"]},
+    )
+    db.commit()
+
+    def edit(amount="40", when="2026-03-05", category=dining, cleared="R"):
+        return api.put(
+            f"/api/transactions/{t['id']}",
+            json={
+                "date": when,
+                "payee": "Kedai Makan",
+                "postings": [
+                    {"account_id": bank["id"], "amount": f"-{amount}", "cleared": cleared},
+                    {"account_id": category, "amount": amount},
+                ],
+            },
+        )
+
+    assert edit(amount="41").status_code == 409  # the reconciled amount is fixed
+    assert edit(when="2026-03-06").status_code == 409  # so is the date
+    r = edit()
+    assert r.status_code == 200, r.text
+    lines = {p["account_id"]: p for p in r.json()["postings"]}
+    assert lines[dining]["amount"] == "40.00" and lines[bank["id"]]["cleared"] == "R"
+    # Sending the line as uncleared does not unreconcile it either.
+    assert edit(cleared="U").json()["postings"][0]["cleared"] == "R"
+    # And a new transaction cannot claim to be reconciled.
+    r = api.post(
+        "/api/transactions",
+        json={
+            "date": "2026-03-07",
+            "postings": [
+                {"account_id": bank["id"], "amount": "-1", "cleared": "R"},
+                {"account_id": dining, "amount": "1"},
+            ],
+        },
+    )
+    assert r.status_code == 400
+
+
 def test_cleared_toggle_moves_cleared_balance(api):
     bank = new_account(api, "Maybank", opening="100")
     t = spend(api, bank["id"], cat(api, "Food : Groceries"), "40")
@@ -417,3 +462,28 @@ def test_money_is_exact(api):
     assert balance(api, bank["id"]) == "-0.30"
     assert isinstance(Decimal(balance(api, bank["id"])), Decimal)
     assert date.today()  # keep imports used
+
+
+def test_payees_can_be_merged_and_unused_ones_removed(api, db):
+    bank = new_account(api, "Maybank")
+    toll = cat(api, "Transport : Tolls")
+    spend(api, bank["id"], toll, "5.60", payee="PLUS TOLL")
+    spend(api, bank["id"], toll, "3.20", payee="Plus Highway")
+    t = spend(api, bank["id"], toll, "1.00", payee="Typo")
+    api.delete(f"/api/transactions/{t['id']}")
+    ids = {p["name"]: p["id"] for p in api.get("/api/payees").json()}
+    r = api.post(
+        "/api/payees/merge",
+        json={"source_ids": [ids["PLUS TOLL"]], "target_id": ids["Plus Highway"]},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["txn_count"] == 2
+    assert (
+        api.post(
+            "/api/payees/merge", json={"source_ids": [999], "target_id": ids["Plus Highway"]}
+        ).status_code
+        == 404
+    )
+    assert api.post("/api/payees/delete-unused").json() == {"removed": 1}
+    assert [p["name"] for p in api.get("/api/payees").json()] == ["Plus Highway"]
+    assert db.scalar(select(func.count()).where(AuditLog.action == "payee.merged")) == 1

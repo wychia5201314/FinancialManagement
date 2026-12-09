@@ -8,12 +8,13 @@ import { isMoneyAccount } from "../accountKinds";
 import { useAuth } from "../auth";
 import { formatAmount } from "../lib";
 
-const NAV = [
+const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/", label: "Dashboard" },
   { to: "/accounts", label: "Accounts" },
   { to: "/categories", label: "Categories" },
   { to: "/payees", label: "Payees" },
-  { to: "/import", label: "Import", soon: "Phase 2" },
+  { to: "/import", label: "Import" },
+  { to: "/rules", label: "Rules" },
   { to: "/budget", label: "Budget", soon: "Phase 3" },
   { to: "/reports", label: "Reports", soon: "Phase 4" },
   { to: "/settings", label: "Settings" },
@@ -54,7 +55,7 @@ export function AppLayout() {
                 label={item.label}
                 description={item.soon ? `Coming in ${item.soon}` : undefined}
                 disabled={!!item.soon}
-                active={location.pathname === item.to}
+                active={item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to)}
                 onClick={close}
               />
               {item.to === "/accounts" &&

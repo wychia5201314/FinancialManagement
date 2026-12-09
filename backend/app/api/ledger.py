@@ -4,6 +4,7 @@ import calendar
 from datetime import date
 
 from fastapi import APIRouter, Depends, Query, Response
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -227,6 +228,28 @@ def update_payee(
     db.commit()
     count = next(n for payee, n in ledger.payees_with_counts(db) if payee.id == p.id)
     return PayeeOut(id=p.id, name=p.name, default_account_id=p.default_account_id, txn_count=count)
+
+
+class PayeeMergeIn(BaseModel):
+    source_ids: list[int] = Field(min_length=1, max_length=500)
+    target_id: int
+
+
+@router.post("/payees/merge", response_model=PayeeOut)
+def merge_payees(
+    body: PayeeMergeIn, db: Session = Depends(get_db), user: User = Depends(current_user)
+):
+    p = ledger.merge_payees(db, body.source_ids, body.target_id, user.id)
+    db.commit()
+    count = next(n for payee, n in ledger.payees_with_counts(db) if payee.id == p.id)
+    return PayeeOut(id=p.id, name=p.name, default_account_id=p.default_account_id, txn_count=count)
+
+
+@router.post("/payees/delete-unused")
+def delete_unused_payees(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    removed = ledger.delete_unused_payees(db, user.id)
+    db.commit()
+    return {"removed": removed}
 
 
 @router.get("/tags", response_model=list[str])
