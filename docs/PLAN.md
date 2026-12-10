@@ -2,6 +2,17 @@
 
 **Goal:** Replace Quicken with a self-owned, web-based app (browser front end and a real database) that works the same way on **Windows and macOS**. It tracks daily income and expenses, budgets and net worth, and keeps the accounting discipline that makes the numbers trustworthy.
 
+## Decisions (8 Dec 2026)
+
+| Question | Decision | What it changes |
+|---|---|---|
+| Country / base currency | **Malaysia, MYR** | Amounts shown as `RM 1,234.50`; time zone Asia/Kuala_Lumpur; LHDN tax-relief reporting; Malaysian bank CSV formats; EPF/ASB/PRS/SSPN account types |
+| Users | **Single user (owner only)** | No household roles; one account created from the server console |
+| Hosting | **Cloud server** | Docker Compose on a small VPS, HTTPS by Caddy, reached privately through Tailscale (see §2) |
+| Quicken | **Quicken for Windows, 10 years of history** | QIF export is the migration path; balances checked at every year-end, not only today |
+| Investments | **Yes, tracked in Quicken** | Investments move from "later" into the core roadmap (Phase 5), since their history must be migrated before Quicken is retired |
+| Who builds | **Claude builds phase by phase; owner reviews** | Each phase lands as reviewable commits on `feat/new-development` with tests and a short demo checklist |
+
 ---
 
 ## 1. Guiding principles (the accountant's view)
@@ -56,7 +67,7 @@
 | **B. Small cloud VPS** (DigitalOcean, Hetzner, Lightsail) | ~US$5–10/mo | Always available, easy off-site | Data lives with a provider (encrypt the backups) |
 | **C. Run locally on one laptop** | free | Simplest start | Only reachable when that laptop is on; the other machine needs the network |
 
-**Recommendation:** start with **C** during development, then move to **A or B** with Tailscale, so the Windows PC and the Mac both reach the *same* database at all times. Never keep two copies of the database and try to sync them.
+**Decision: B, a cloud VPS.** Choose a Singapore or Malaysia region for low latency from Malaysia, with 2 vCPU and 2–4 GB RAM (about US$12–24 a month on DigitalOcean, Linode, Vultr, Lightsail, or AWS `ap-southeast-5`). Both the Windows PC and the Mac use the *same* database through the browser. Never keep two copies of the database and try to sync them. The server is reached through **Tailscale**, so the app is not exposed to the public internet.
 
 ---
 
@@ -112,6 +123,14 @@ Everything can be exported to **CSV/Excel and PDF**.
 - **Loans:** amortisation schedule that splits each payment into principal and interest.
 - **Household mode:** multiple users with roles (owner/viewer).
 - **Mobile PWA** for quick expense capture on the go (installable from the browser, no app store needed).
+
+### 3.7 Malaysia-specific requirements
+- **Currency and formatting:** MYR with 2 decimals; foreign-currency accounts (e.g. USD brokerage, SGD savings) with a daily FX-rate table and reports converted to MYR.
+- **LHDN income tax reliefs:** expense categories can be tagged with a *relief group* (e.g. lifestyle, medical, parents' medical, education fees, EPF + life insurance, PRS, SSPN, SOCSO, childcare, EV charging). Each **year of assessment** has its own relief cap table, because the caps change with each Budget. Nothing is hard-coded. The tax report shows claimed vs cap per relief for a YA, plus a list of receipts, to support e-Filing (keep receipts for 7 years).
+- **Retirement and savings vehicles:** EPF/KWSP (Akaun Persaraan, Akaun Sejahtera, Akaun Fleksibel), ASB/ASNB units, Tabung Haji, PRS and SSPN as asset account subtypes. Each can hold a balance with dividend postings, and can be tracked as an investment where that makes sense.
+- **Investments:** Bursa Malaysia shares (board lots of 100 units), unit trusts, and foreign stocks/ETFs held in USD; dividends (single-tier, tax-exempt in Malaysia); bonus issues, rights issues and share splits.
+- **Bank imports:** Malaysian banks (Maybank2u, CIMB Clicks, Public Bank, RHB, Hong Leong, etc.) mostly offer CSV or PDF statements, and OFX rarely. The importer ships **per-bank CSV mapping templates**, and PDF statement parsing is a later enhancement. No consumer bank-feed aggregator has good Malaysian coverage today, so bank feeds are out of scope.
+- **Data protection (PDPA):** host in-region (AWS Malaysia `ap-southeast-5`, or a Singapore-region VPS), use an encrypted disk and encrypted off-site backups.
 
 ---
 
@@ -221,22 +240,23 @@ The UI only shows *one line* in the Visa register: **Lunch, Dining, −25.00**.
 
 ## 6. Delivery roadmap
 
-| Phase | Scope | Est. effort* |
+| Phase | Scope | Status / effort* |
 |---|---|---|
-| **0. Foundation** | Repo, Docker Compose, Postgres, FastAPI and React skeleton, auth + 2FA, CI (lint/tests), migrations | 1–2 weeks |
-| **1. Core ledger (MVP)** | Accounts, categories, payees, register with split and transfer entry, balanced-entry enforcement, search/filter | 3–4 weeks |
-| **2. Quicken migration + imports** | QIF/CSV/OFX import wizard with staging, duplicate detection, categorisation rules, transfer matching. **Exit criterion: balances agree with Quicken to the cent.** | 2–3 weeks |
-| **3. Budgeting + dashboard** | Monthly/annual budget grid, budget vs actual, rollover, dashboard tiles | 2–3 weeks |
-| **4. Reports** | Net worth, income & expense, cash flow, tax summary, trends, CSV/PDF export | 2 weeks |
-| **5. Controls** | Reconciliation wizard, period lock, audit log, integrity report, scheduled transactions | 2 weeks |
-| **6. Hardening & go-live** | Backups and restore test, deploy to home server/VPS, Tailscale, 1-month **parallel run with Quicken** | 1–2 weeks + 1 month parallel |
-| **7. Enhancements** | Investments, multi-currency, loans, receipts OCR, PWA, bank feeds | ongoing |
+| **0. Foundation** | Repo, Docker Compose (Postgres, API, Caddy, nightly backup), FastAPI + React skeleton, password + mandatory TOTP 2FA with recovery codes, session security, audit log, CI | ✅ **Done** (8 Dec 2026) |
+| **1. Core ledger (MVP)** | Chart of accounts (incl. EPF/ASB/credit card subtypes), categories, payees, tags, register with split and transfer entry, balanced-entry enforcement in the database, search/filter, MYR formatting | ✅ **Done** (9 Dec 2026) |
+| **2. Quicken migration (banking) + imports** | QIF importer for 10 years of Quicken for Windows banking, card, cash and loan accounts, with staging and review; Malaysian bank CSV templates; duplicate detection; categorisation rules; transfer matching. **Exit criterion: every account balance agrees with Quicken to the sen at each of the 10 year-ends.** | ✅ **Built** (9 Dec 2026). Tested on a synthetic 10-year file; the exit criterion is confirmed when you import your own file |
+| **3. Budgeting + dashboard** | Monthly/annual budget grid, budget vs actual, rollover, sinking funds, dashboard tiles | 2–3 weeks |
+| **4. Reports** | Net worth, income & expense, cash flow, **LHDN tax-relief summary by YA**, trends, CSV/PDF export | 2–3 weeks |
+| **5. Investments + multi-currency** | Securities, prices, lots (average cost, as used in Malaysia), dividends, corporate actions, migration of Quicken investment history, USD/SGD accounts and FX rates. **Exit: holdings and cost basis match Quicken.** | 4–5 weeks |
+| **6. Controls** | Reconciliation wizard, period lock, integrity report, scheduled transactions | 2 weeks |
+| **7. Go-live on cloud** | VPS provisioning, Tailscale, off-site encrypted backups, tested restore, **1-month parallel run with Quicken** | 1–2 weeks + 1 month parallel |
+| **8. Enhancements** | Loans/amortisation, receipt capture and OCR, PDF statement import, phone PWA | ongoing |
 
-\*Part-time solo developer estimates (with AI assistance). The MVP for daily use (phases 0–3) is about 2–3 months.
+\*Estimates are for steady part-time review cycles. The app is usable for daily entry after Phase 3. Quicken can be retired after Phase 7.
 
 ### Go-live checklist (from Quicken)
 1. Freeze Quicken at a month-end and reconcile every account in Quicken first.
-2. Export and import all history. Compare **every account balance** and **YTD income/expense by category**. Both must match exactly.
+2. In Quicken for Windows: *File › Export › QIF File*, choose **All accounts** and tick transactions, account list, category list, memorized payees and security list. Import into staging. Compare **every account balance at each year-end for all 10 years**, the **income/expense totals by category for each year**, and **investment holdings and cost basis**. All must match exactly.
 3. Run both systems in parallel for one month, then close Quicken after one more month-end reconciliation.
 4. Keep the final Quicken data file and exports archived (read-only) for record retention (typically 7 years for tax purposes).
 
@@ -266,10 +286,114 @@ FinancialManagement/
 
 ---
 
-## 9. Open decisions (need your input)
-1. **Country and base currency.** These drive tax categories, bank file formats and the choice of bank-feed provider.
-2. **Users.** Just you, or the household (spouse/family) with separate logins?
-3. **Hosting.** Home server or cloud VPS (see §2)?
-4. **Quicken edition.** Windows or Mac, and how many years of history to migrate?
-5. **Investments.** Do you track brokerage/retirement holdings in Quicken today, and at what depth (balances only or full lots)?
-6. **Who builds it.** Do you want to code it yourself with Claude's help, or have Claude generate most of it phase by phase for your review?
+## 9. Phase 0: what was built
+
+- **Backend** (`backend/`): FastAPI app, SQLAlchemy models, an Alembic migration (`0001`) for `app_user`, `user_session`, `recovery_code` and `audit_log`, and the CLI (`create-user`, `reset-2fa`).
+- **Security:**
+  - Argon2 password hashing, with a minimum of 12 characters.
+  - Mandatory TOTP two-factor sign-in. The secret is stored encrypted, and a code can't be used twice.
+  - 10 one-time recovery codes, stored hashed.
+  - Server-side sessions with a 60-minute idle timeout and a 12-hour maximum. The session token is replaced after sign-in.
+  - HttpOnly, SameSite=Strict cookies, plus a CSRF header check.
+  - Lockout for 15 minutes after 5 failed attempts.
+  - Every security event is written to the audit log.
+- **Frontend** (`frontend/`): React + TypeScript + Mantine, with sign-in, QR enrolment, recovery codes, the app layout, a placeholder dashboard and Settings (change password, new recovery codes).
+- **Deployment:** `docker-compose.yml` runs Postgres, the API, Caddy and a backup job. Caddy serves the UI, provides HTTPS and sets strict security headers. The backup job writes a nightly `pg_dump` at 02:00 MYT and keeps 30 days. `scripts/restore.sh` restores a backup.
+- **CI:** GitHub Actions run ruff, pytest against Postgres, TypeScript type checks, vitest and the Docker image builds.
+- **Tests:** 16 backend tests and 5 frontend tests. The full stack was also checked end to end in a browser.
+
+## 10. Phase 1: what was built
+
+**Data and rules (backend)**
+- **Migration `0002`** adds `account`, `payee`, `tag`, `txn`, `posting` and `txn_tag`. It also seeds three system accounts (Opening Balance Equity, Uncategorised, Uncategorised Income) and 73 default Malaysian categories, such as Transport › Tolls, Taxes › Income Tax (PCB), Taxes › SOCSO & EIS, and Giving › Zakat.
+- **Every transaction balances, enforced by the database.** A trigger rejects any transaction whose postings don't sum to exactly 0.00, or that has fewer than two postings, even if the API is bypassed. The API also gives a plain-English error first.
+- **Money is exact.** Amounts are stored as `NUMERIC(19,4)`, the API accepts at most 2 decimals, and amounts are always sent as strings. The screens do their sums in whole sen, never in floating point.
+- **Sign convention:** debit is positive. Liabilities show as negative (money owed), and net worth is the sum of all asset and liability balances.
+- **Account kinds:** current, savings, cash, e-wallet, fixed deposit, EPF, ASB, Tabung Haji, PRS, SSPN, investment, property, vehicle, money owed to me, credit card, home loan, hire purchase, personal loan and PTPTN.
+- **Opening balances** are recorded as a transaction against Opening Balance Equity, as Quicken does.
+- **Controls:**
+  - *Void* keeps a transaction on record but takes it out of every balance.
+  - *Delete* removes it, keeping a full copy in the audit log. Every create, edit, void, delete and cleared change is audited.
+  - Reconciled transactions are locked; the reconciliation wizard comes in Phase 6.
+  - Accounts with history can be closed only at a zero balance, and are never deleted.
+  - A category in use can be deleted only by moving its transactions to another category.
+- **Payees** are created automatically and learn their default category.
+- **Register:** newest first, with a true running balance even when filtered. You can search by payee, memo, reference or amount, and filter by date range.
+- **Dashboard summary:** net worth, assets and liabilities at month end; income, spending and savings rate for the month.
+
+**Screens**
+- **Dashboard:** real figures, with a month picker.
+- **Accounts:** grouped by kind, with totals and net worth. You can add, edit, close and reopen accounts.
+- **Account register:** Quicken-style entry form with payee autocomplete, category or transfer, withdrawal or deposit (charge or payment for cards), memo, tags and cleared status. The split editor shows how much is left to assign, and negative lines handle deductions such as EPF and PCB from salary. Click a row to edit, void or delete it. Click the cleared mark to toggle it.
+- **Categories** (two-level tree: add, rename, move, delete with reassignment) and **Payees** (rename, default category).
+- **Dates** always display and accept DD/MM/YYYY, whatever the browser's language setting.
+- **Phones:** the register becomes a compact list, with the entry form behind a "+ New transaction" button.
+
+**Verification**
+- 41 backend tests and 10 frontend tests.
+- A full browser walkthrough: four accounts, a purchase, a bill, two transfers, a salary split into EPF, PCB and SOCSO, an edit, a void, a delete, cleared toggles, search and a typed date. All balances matched hand calculations to the sen. For example, net worth was RM 103,386.17 and the savings rate 82.7%.
+
+---
+
+## 11. Phase 2: what was built
+
+**Quicken (QIF) migration**
+- **Reads Quicken for Windows' "export all accounts" QIF:**
+  - Registers: bank, cash, credit card, other-asset and other-liability.
+  - Plus the account list, the category list (income or expense) and classes, which become tags here.
+  - Fields read: dates, amounts, cleared and reconciled flags, cheque numbers, payees, memos, categories and splits.
+  - Quicken's own date forms are understood (`1/31'16`, `1/ 5'16`, `12/31/99`).
+  - Day-first or month-first order is detected. When every date could be read either way, the review screen asks you to confirm.
+  - Windows (cp1252) and UTF-8 text both work.
+- **Investment accounts are not imported yet.**
+  - Their transactions are counted and skipped until Phase 5.
+  - Money moved into and out of them is kept, so the bank balances still agree with Quicken.
+- **Each transfer is imported once.**
+  - Quicken writes a transfer in both registers. The importer pairs the two copies: on the same date first, then within 7 days.
+  - It keeps one transaction and carries over the other side's cleared or reconciled flag.
+  - When one side is part of a split (e.g. a salary split with a line to [EPF]), the split side is kept.
+  - Unpaired transfers are imported once and listed for checking.
+- **Clean-up:** Quicken's zero-amount voids are skipped. A split whose lines don't add up to its total has the difference put in Uncategorised, with a warning. An opening balance (a transfer to the account itself) goes to Opening Balance Equity.
+- **Review before anything is written:**
+  - **Accounts** are suggested from Malaysian names: EPF/KWSP, ASB, Tabung Haji, PRS, SSPN, Touch 'n Go/GrabPay/Boost, FD, current, savings, home loan, hire purchase and PTPTN. For each one you choose: create new, import into an existing account, or leave out. Transfers to a left-out account go to Uncategorised.
+  - **Categories** are matched to the app's Malaysian list: Auto:Fuel → Transport : Fuel, Tax:PCB → Taxes : Income Tax (PCB), Charity:Zakat → Giving : Zakat, and so on. The rest are created under their Quicken parent.
+  - The screen also shows the balance of every account at each year-end, and transactions already in the ledger (same account, date and amount), which are left out by default.
+- **Commit and undo:**
+  - The commit runs in one database transaction and writes one audit entry for the whole batch, not 10,000.
+  - New payees learn their usual category.
+  - **Undo** removes the batch's transactions, and the accounts, categories and payees it created if nothing else uses them.
+- **Verification screen:** type in Quicken's Account Balances figure for each 31 December. Each figure shows ✓ when it matches, or "off by …" when it doesn't.
+
+**Bank statement (CSV) import**
+- **Columns are found automatically:**
+  - The header is found even below a bank's preamble lines, and the separator and date order are detected.
+  - Amounts can be one column or debit and credit columns.
+  - Malaysian amount forms work: `45.20-`, `(45.20)`, `1,000.00 DR`, `RM`.
+  - Card statements, where purchases show as positive, are spotted and their signs flipped.
+  - A layout can be saved as a profile, e.g. "Maybank2u".
+- **Matching:**
+  - Each row gets a fingerprint, so importing the same statement again finds every row.
+  - A transaction already entered by hand (same amount within 3 days) is flagged.
+  - A row that is the other side of a transfer already imported from another account's statement completes that transfer, and undo restores it.
+- **Categorisation rules** (contains / starts with / is exactly → payee and/or category), then the payee's usual category, then Uncategorised. Every row's payee, category and include/exclude can be changed before importing.
+
+**Other changes**
+- **Reconciled transactions:** the category, payee, memo and tags can be changed; the date and the reconciled amounts stay locked.
+- **Payees:** merge different spellings into one, and remove unused payees.
+- **New screens:** Import (Quicken, bank statement, history with undo), the review screens, and Rules.
+
+**Verification**
+- 74 backend tests and 10 frontend tests.
+- `backend/tests/fixtures/make_sample_qif.py` writes a realistic, entirely made-up 10-year Quicken file, `sample_quicken_10y.qif`:
+  - 13 accounts and 12,344 register entries, including salary splits into EPF, PCB and SOCSO, card payments, loan instalments split into principal and interest, ATM withdrawals, Touch 'n Go reloads, an investment account, a void and classes.
+  - It also writes the balances Quicken would report.
+- After import, **all 12 accounts agree to the sen at all 10 year-ends.**
+  - 10,476 transactions are imported and 1,865 transfers are paired, with none left unpaired.
+  - The commit takes about 5 seconds.
+- A browser walkthrough covered:
+  - The Quicken import, with a mapping change.
+  - Verification, including a deliberately wrong figure being flagged.
+  - Rules.
+  - A Maybank CSV statement: the column layout was saved, a transfer already recorded from Quicken was spotted, and rules were applied.
+  - History, and merging payees.
+  - The phone layout.

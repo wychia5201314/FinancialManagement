@@ -1,0 +1,53 @@
+import { Center, Loader } from "@mantine/core";
+import type { ReactNode } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+
+import { useAuth } from "./auth";
+import { AppLayout } from "./components/AppLayout";
+import { AccountsPage } from "./pages/AccountsPage";
+import { CategoriesPage } from "./pages/CategoriesPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { ImportPage } from "./pages/ImportPage";
+import { ImportReviewPage } from "./pages/ImportReviewPage";
+import { LoginPage } from "./pages/LoginPage";
+import { PayeesPage } from "./pages/PayeesPage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { RulesPage } from "./pages/RulesPage";
+import { SettingsPage } from "./pages/SettingsPage";
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { me, loading } = useAuth();
+  if (loading)
+    return (
+      <Center mih="100vh">
+        <Loader />
+      </Center>
+    );
+  return me ? children : <Navigate to="/login" replace />;
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route
+        element={
+          <RequireAuth>
+            <AppLayout />
+          </RequireAuth>
+        }
+      >
+        <Route index element={<DashboardPage />} />
+        <Route path="accounts" element={<AccountsPage />} />
+        <Route path="accounts/:accountId" element={<RegisterPage />} />
+        <Route path="categories" element={<CategoriesPage />} />
+        <Route path="payees" element={<PayeesPage />} />
+        <Route path="import" element={<ImportPage />} />
+        <Route path="import/:batchId" element={<ImportReviewPage />} />
+        <Route path="rules" element={<RulesPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

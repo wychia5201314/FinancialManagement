@@ -1,0 +1,36 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Application settings, read from environment variables (or a .env file)."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql+psycopg://finance:finance@localhost:5432/finance"
+
+    # Fernet key used to encrypt TOTP secrets at rest.
+    # Generate with: scripts/generate-key.sh
+    encryption_key: str
+
+    base_currency: str = "MYR"
+    timezone: str = "Asia/Kuala_Lumpur"
+
+    # Sessions
+    session_cookie_name: str = "fm_session"
+    cookie_secure: bool = True
+    session_idle_minutes: int = 60
+    session_absolute_hours: int = 12
+    pending_2fa_minutes: int = 5
+
+    # Brute-force protection
+    max_failed_logins: int = 5
+    lockout_minutes: int = 15
+
+    totp_issuer: str = "FinancialManagement"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]
