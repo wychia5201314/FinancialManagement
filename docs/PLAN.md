@@ -246,7 +246,7 @@ The UI only shows *one line* in the Visa register: **Lunch, Dining, −25.00**.
 | **1. Core ledger (MVP)** | Chart of accounts (incl. EPF/ASB/credit card subtypes), categories, payees, tags, register with split and transfer entry, balanced-entry enforcement in the database, search/filter, MYR formatting | ✅ **Done** (9 Dec 2026) |
 | **2. Quicken migration (banking) + imports** | QIF importer for 10 years of Quicken for Windows banking, card, cash and loan accounts, with staging and review; Malaysian bank CSV templates; duplicate detection; categorisation rules; transfer matching. **Exit criterion: every account balance agrees with Quicken to the sen at each of the 10 year-ends.** | ✅ **Built** (9 Dec 2026). Tested on a synthetic 10-year file; the exit criterion is confirmed when you import your own file |
 | **3. Budgeting + dashboard** | Monthly/annual budget grid, budget vs actual, rollover, sinking funds, dashboard tiles | ✅ **Done** (10 Dec 2026) |
-| **4. Reports** | Net worth, income & expense, cash flow, **LHDN tax-relief summary by YA**, trends, CSV/PDF export | 2–3 weeks |
+| **4. Reports** | Net worth, income & expense, cash flow, **LHDN tax-relief summary by YA**, trends, CSV/PDF export | ✅ **Done** (11 Dec 2026) |
 | **5. Investments + multi-currency** | Securities, prices, lots (average cost, as used in Malaysia), dividends, corporate actions, migration of Quicken investment history, USD/SGD accounts and FX rates. **Exit: holdings and cost basis match Quicken.** | 4–5 weeks |
 | **6. Controls** | Reconciliation wizard, period lock, integrity report, scheduled transactions | 2 weeks |
 | **7. Go-live on cloud** | VPS provisioning, Tailscale, off-site encrypted backups, tested restore, **1-month parallel run with Quicken** | 1–2 weeks + 1 month parallel |
@@ -447,3 +447,47 @@ FinancialManagement/
   - a rollover switched on, and a monthly amount edited
   - three goals: an emergency fund, a dated savings target, and one linked to ASB
   - the dashboard, plus phone layouts
+
+---
+
+## 13. Phase 4: what was built
+
+**Reports** (`app/services/reports.py`; every report downloads as CSV that opens correctly in Excel, and prints or saves as PDF through the browser's print dialog, using a print layout without the menus)
+- **Income & expense (P&L):** categories as a tree by month, quarter or year, or one total, with total income, total spending and net saved. It can be limited to one tag (e.g. a trip).
+- **Net worth (balance sheet):**
+  - each account's balance at every month, quarter or year end, grouped into assets and liabilities
+  - totals and net worth, with a chart
+- **Cash flow:** for each account, the opening balance, income in, spending out, transfers in and out, and the closing balance. Opening + in − out = closing.
+- **Budget vs actual** over any range of months:
+  - each category's budget, actual and variance
+  - variance is shown as favourable (+, ✓) or adverse (▲), with %
+- **By payee or by tag:** spending and income from categorised transactions only (transfers between your own accounts are left out), with the transaction count, the monthly trend and the top 10 as a chart.
+- **Financial health** for a year, each with a guide value and ✓ / ▲:
+  - savings rate
+  - spending (excluding tax) to income
+  - debt service ratio: principal repaid plus interest, over income
+  - debt to assets
+  - emergency-fund cover in months
+  - net worth at the start and end of the year
+
+**LHDN tax reliefs** (migration `0005`, `app/services/tax.py`)
+- **A relief table for each year of assessment:** name, cap (or no limit), and sub-limits within a relief (vaccination, dental and check-up within medical expenses).
+  - YA 2025 is seeded from published guides, with a note on every relief to check it against LHDN. Nothing is hard-coded, and every cap can be edited.
+  - "Start YA 2026" copies the table, so you only change what that year's Budget changed.
+- **What counts towards a relief** (relief codes carry over from year to year):
+  - a linked category's spending; a link on a parent covers its subcategories unless one has its own
+  - a tag, which overrides the category (e.g. a phone bought under Personal, tagged for Lifestyle)
+  - deposits into PRS accounts, and SSPN deposits less withdrawals
+  - amounts entered by hand (EPF employee share from the EA form, each child, spouse)
+  - refunds reduce a claim
+  - defaults link life insurance and takaful, medical insurance, dental, SOCSO/EIS, childcare, course fees, books, electronics, internet and sports
+- **The report for a YA:**
+  - for each relief: the cap, the amounts from spending, accounts and entered by hand, the claimable amount, and how much is left or over the cap
+  - the total relief you can claim
+  - a click on any relief shows its receipts: date, payee, category, memo, reference and amount
+  - the CSV lists every receipt under its relief, to support e-Filing and the 7-year record keeping
+
+**Verification**
+- 96 backend tests (11 new): every report against hand-worked figures, CSV output, and tax reliefs. The tax tests cover caps, sub-limits, tags overriding categories, refunds, PRS and SSPN, amounts entered by hand, per-year tables and linking rules.
+- 12 frontend tests.
+- A browser walkthrough of every report on the 10-year sample, a CSV download, the tax screen (an EPF amount entered by hand, a new category link, receipts opened), the print layout and the phone layout.
