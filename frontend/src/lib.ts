@@ -66,3 +66,20 @@ export function formatDate(iso: string): string {
     timeZone: "UTC",
   });
 }
+
+/** "2026-07" moved by n months, e.g. shiftMonth("2026-01", -1) → "2025-12". */
+export function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + by, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** "2026-07" → "July 2026" (or "Jul 26" when short). */
+export function monthLabel(month: string, short = false): string {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-MY", {
+    month: short ? "short" : "long",
+    year: short ? "2-digit" : "numeric",
+    timeZone: "UTC",
+  });
+}

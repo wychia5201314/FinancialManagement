@@ -36,15 +36,16 @@ def migrated_db() -> Iterator[None]:
     yield
 
 
-def _load_seed():
-    path = os.path.join(BACKEND_DIR, "migrations", "versions", "0002_ledger.py")
-    spec = importlib.util.spec_from_file_location("ledger_migration", path)
+def _load_seed(filename: str):
+    path = os.path.join(BACKEND_DIR, "migrations", "versions", filename)
+    spec = importlib.util.spec_from_file_location(filename[:-3], path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module.seed
 
 
-seed_ledger = _load_seed()
+seed_ledger = _load_seed("0002_ledger.py")
+seed_budget = _load_seed("0004_budget.py")
 
 
 @pytest.fixture(autouse=True)
@@ -55,10 +56,12 @@ def clean_tables() -> Iterator[None]:
             text(
                 "TRUNCATE app_user, user_session, recovery_code, audit_log,"
                 " txn_tag, tag, posting, txn, payee, import_rule, csv_profile, import_batch,"
+                " budget_line, budget_setting, goal,"
                 " account RESTART IDENTITY CASCADE"
             )
         )
         seed_ledger(conn)
+        seed_budget(conn)
 
 
 @pytest.fixture

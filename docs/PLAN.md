@@ -245,7 +245,7 @@ The UI only shows *one line* in the Visa register: **Lunch, Dining, −25.00**.
 | **0. Foundation** | Repo, Docker Compose (Postgres, API, Caddy, nightly backup), FastAPI + React skeleton, password + mandatory TOTP 2FA with recovery codes, session security, audit log, CI | ✅ **Done** (8 Dec 2026) |
 | **1. Core ledger (MVP)** | Chart of accounts (incl. EPF/ASB/credit card subtypes), categories, payees, tags, register with split and transfer entry, balanced-entry enforcement in the database, search/filter, MYR formatting | ✅ **Done** (9 Dec 2026) |
 | **2. Quicken migration (banking) + imports** | QIF importer for 10 years of Quicken for Windows banking, card, cash and loan accounts, with staging and review; Malaysian bank CSV templates; duplicate detection; categorisation rules; transfer matching. **Exit criterion: every account balance agrees with Quicken to the sen at each of the 10 year-ends.** | ✅ **Built** (9 Dec 2026). Tested on a synthetic 10-year file; the exit criterion is confirmed when you import your own file |
-| **3. Budgeting + dashboard** | Monthly/annual budget grid, budget vs actual, rollover, sinking funds, dashboard tiles | 2–3 weeks |
+| **3. Budgeting + dashboard** | Monthly/annual budget grid, budget vs actual, rollover, sinking funds, dashboard tiles | ✅ **Done** (10 Dec 2026) |
 | **4. Reports** | Net worth, income & expense, cash flow, **LHDN tax-relief summary by YA**, trends, CSV/PDF export | 2–3 weeks |
 | **5. Investments + multi-currency** | Securities, prices, lots (average cost, as used in Malaysia), dividends, corporate actions, migration of Quicken investment history, USD/SGD accounts and FX rates. **Exit: holdings and cost basis match Quicken.** | 4–5 weeks |
 | **6. Controls** | Reconciliation wizard, period lock, integrity report, scheduled transactions | 2 weeks |
@@ -397,3 +397,53 @@ FinancialManagement/
   - A Maybank CSV statement: the column layout was saved, a transfer already recorded from Quicken was spotted, and rules were applied.
   - History, and merging payees.
   - The phone layout.
+
+---
+
+## 12. Phase 3: what was built
+
+**Budget (backend: migration `0004`, `app/services/budget.py`)**
+- **One amount per category per month**, always positive: planned spending for an expense category, or planned income for an income category. Clearing an amount removes it.
+- **Parents add up their children.** A parent category's row shows the total of its subcategories, both budget and actual.
+- **Budget vs actual for any month.** Each category shows budget, amount rolled over, actual, remaining and % used, with a status that is never colour alone:
+  - ✓ On track below 90%
+  - ● Near limit from 90%
+  - ▲ Over
+  - – No budget: spending in a category without one
+- **Rollover per expense category.** What's left at month-end carries into the next month. Overspending carries too, so an expensive month is made up later. Use it for irregular costs such as car servicing.
+- **Year grid.** 12 editable months per category, with the actual under each figure (in red when over), the year's total and last year's actual. Each row has fill tools:
+  - the same amount every month
+  - a yearly total spread over 12 months to the sen (for insurance, road tax, assessment)
+  - last year's actuals, month by month
+  - last year's monthly average
+  - clear the year
+- **Copy last month's budget** into this month. Categories that already have an amount are left alone.
+- **Zero-based view.** "Left to budget" is planned income less planned spending.
+- **50/30/20 on after-tax income.**
+  - Expense categories are grouped as Needs, Wants or Tax. Defaults are seeded (e.g. Food is a need, but Dining Out and Food Delivery are wants), and subcategories inherit their parent's group.
+  - Tax (PCB, SOCSO) comes off income first, and savings is what is left. Both planned and actual are shown.
+- **Deleting a category** that has transactions moves its budget to the category the transactions move to.
+
+**Goals and sinking funds**
+- **A goal has a target and an optional date.** Its progress follows the balances of the asset accounts that hold the money (savings, FD, ASB), or an amount typed in by hand. With a date, the goal shows how much to save each month to reach it.
+- **An emergency fund's target is N months of average spending** over the last 6 complete months, leaving out tax. Goals can be archived.
+
+**Dashboard**
+- **Existing tiles:** net worth, income, spending and savings rate.
+- **New cards:**
+  - **Budget this month:** spent against available, plus the categories that are over or near their limit.
+  - **Emergency fund cover:** cash, bank, e-wallets and FDs against average monthly spending.
+  - **50/30/20:** this month's split.
+- **Charts** (validated colour-blind-safe palette, hover tooltips, every value also available as a table):
+  - income and spending over 12 months
+  - net worth at each month end
+  - spending by category, with the budget marked
+- **Goals:** a snapshot of up to four goals.
+
+**Verification**
+- 85 backend tests (11 new for budgets, rollover, fill tools, 50/30/20, goals and the dashboard) and 12 frontend tests.
+- A browser walkthrough on the 10-year sample:
+  - a budget filled from 2025 averages, a yearly total spread over 12 months, and the same amount every month
+  - a rollover switched on, and a monthly amount edited
+  - three goals: an emergency fund, a dated savings target, and one linked to ASB
+  - the dashboard, plus phone layouts

@@ -5,6 +5,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
 import { AppLayout } from "./components/AppLayout";
 import { AccountsPage } from "./pages/AccountsPage";
+import { BudgetPage } from "./pages/BudgetPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ImportPage } from "./pages/ImportPage";
@@ -42,6 +43,7 @@ export function App() {
         <Route path="accounts/:accountId" element={<RegisterPage />} />
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="payees" element={<PayeesPage />} />
+        <Route path="budget" element={<BudgetPage />} />
         <Route path="import" element={<ImportPage />} />
         <Route path="import/:batchId" element={<ImportReviewPage />} />
         <Route path="rules" element={<RulesPage />} />
