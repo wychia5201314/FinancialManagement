@@ -1,0 +1,34 @@
+/* Printing a report (or saving it as PDF from the browser's print dialog). */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  .no-print,
+  .mantine-AppShell-header,
+  .mantine-AppShell-navbar {
+    display: none !important;
+  }
+  .mantine-AppShell-main {
+    padding: 0 !important;
+    min-height: auto !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    font-size: 11px;
+  }
+  table {
+    page-break-inside: auto;
+  }
+  tr {
+    page-break-inside: avoid;
+  }
+  .mantine-ScrollArea-viewport {
+    overflow: visible !important;
+  }
+}
+.print-only {
+  display: none;
+}

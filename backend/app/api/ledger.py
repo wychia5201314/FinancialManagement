@@ -252,6 +252,12 @@ def delete_unused_payees(db: Session = Depends(get_db), user: User = Depends(cur
     return {"removed": removed}
 
 
+@router.get("/tags/detail")
+def list_tags_detail(db: Session = Depends(get_db)):
+    """Tags with their ids, for linking a tag to a tax relief."""
+    return [{"id": t.id, "name": t.name} for t in db.scalars(select(Tag).order_by(Tag.name))]
+
+
 @router.get("/tags", response_model=list[str])
 def list_tags(db: Session = Depends(get_db)):
     return list(db.scalars(select(Tag.name).order_by(Tag.name)))

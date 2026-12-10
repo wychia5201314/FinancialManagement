@@ -3,7 +3,7 @@
 A self-hosted, web-based personal finance app (income and expense tracking, budgeting, reconciliation, investments and reports) for Malaysia (MYR). It replaces Quicken for Windows and works the same on Windows and macOS because it runs in the browser.
 
 - Plan and roadmap: [docs/PLAN.md](docs/PLAN.md)
-- Status: **Phase 3 (budgeting and dashboard) complete**. Core ledger, Quicken migration and bank statement import, plus monthly and yearly budgets with rollover, 50/30/20, savings goals and a dashboard with charts. Reports (including LHDN tax reliefs) arrive in Phase 4.
+- Status: **Phase 4 (reports) complete**. Core ledger, Quicken migration, imports, budgets and goals, plus reports: income & expense, net worth, cash flow, budget vs actual, by payee or tag, financial health ratios and the LHDN tax-relief summary per year of assessment, all downloadable as CSV and printable to PDF. Investments and multi-currency arrive in Phase 5.
 
 ## Moving your Quicken data across
 
