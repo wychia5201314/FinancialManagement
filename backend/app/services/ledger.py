@@ -237,6 +237,10 @@ def delete_account(db: Session, account_id: int, reassign_to: int | None, user_i
         moved = db.execute(
             update(Posting).where(Posting.account_id == acc.id).values(account_id=target.id)
         ).rowcount
+    if acc.is_category and reassign_to is not None:
+        from app.services.budget import merge_budget_into  # budget builds on this module
+
+        merge_budget_into(db, acc.id, reassign_to)
     db.execute(
         update(Payee)
         .where(Payee.default_account_id == acc.id)

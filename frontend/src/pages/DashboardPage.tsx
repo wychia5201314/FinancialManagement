@@ -1,30 +1,35 @@
-import { ActionIcon, Anchor, Button, Card, Group, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { ActionIcon, Anchor, Button, Card, Grid, Group, Progress, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+import { budgetApi } from "../api/budget";
 import { ledgerApi } from "../api/ledger";
 import { kindOf } from "../accountKinds";
+import { StatusLabel } from "../components/BudgetBits";
 import { Money } from "../components/Money";
-import { todayMY } from "../lib";
-
-function shiftMonth(month: string, by: number): string {
-  const [y, m] = month.split("-").map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + by, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-
-function monthLabel(month: string): string {
-  const [y, m] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-MY", { month: "long", year: "numeric", timeZone: "UTC" });
-}
+import { IncomeSpendingChart, NetWorthChart, SpendingBars, SplitBar, VIZ } from "../components/charts";
+import { formatMoney, monthLabel, shiftMonth, todayMY } from "../lib";
+import { GoalCard } from "./BudgetPage";
 
 export function DashboardPage() {
   const current = todayMY().slice(0, 7);
   const [month, setMonth] = useState(current);
   const navigate = useNavigate();
   const summary = useQuery({ queryKey: ["summary", month], queryFn: () => ledgerApi.summary(month) });
+  const dash = useQuery({ queryKey: ["dashboard", month], queryFn: () => budgetApi.dashboard(month), placeholderData: (p) => p });
   const s = summary.data;
+  const d = dash.data;
+  const trend = (d?.trend ?? []).map((t) => ({
+    label: monthLabel(t.month, true),
+    long: monthLabel(t.month),
+    income: Number(t.income),
+    expenses: Number(t.expenses),
+    netWorth: Number(t.net_worth),
+  }));
+  const b = d?.budget;
+  const used = b && Number(b.expense_available) > 0 ? (Number(b.expense_actual) / Number(b.expense_available)) * 100 : null;
+  const split = d?.fifty_thirty_twenty;
 
   return (
     <Stack>
@@ -58,6 +63,144 @@ export function DashboardPage() {
           </Text>
         </Card>
       </SimpleGrid>
+
+      {d && b && (
+        <SimpleGrid cols={{ base: 1, sm: 3 }}>
+          <Card withBorder>
+            <Group justify="space-between">
+              <Text size="sm" c="dimmed">
+                Budget this month
+              </Text>
+              <Anchor component={Link} to="/budget" size="xs">
+                Open budget
+              </Anchor>
+            </Group>
+            {used === null ? (
+              <Text size="sm" c="dimmed" mt="xs">
+                No budget set for {monthLabel(month)}.
+              </Text>
+            ) : (
+              <>
+                <Group gap={6} align="baseline">
+                  <Money value={b.expense_actual} fz={22} fw={700} />
+                  <Text size="sm" c="dimmed">
+                    of {formatMoney(b.expense_available)}
+                  </Text>
+                </Group>
+                <Progress mt={6} value={Math.min(used, 100)} color={used > 100 ? VIZ.critical : VIZ.series1} radius="xl" aria-label={`${used.toFixed(0)}% of budget spent`} />
+                <Stack gap={2} mt={8}>
+                  {b.watch.map((r) => (
+                    <Group key={r.category_id} justify="space-between" wrap="nowrap">
+                      <Text size="xs" truncate>
+                        {r.name}
+                      </Text>
+                      <Group gap={6} wrap="nowrap">
+                        <Text size="xs" fw={600}>
+                          {r.pct?.toFixed(0)}%
+                        </Text>
+                        <StatusLabel status={r.status} />
+                      </Group>
+                    </Group>
+                  ))}
+                </Stack>
+              </>
+            )}
+          </Card>
+          <Card withBorder>
+            <Text size="sm" c="dimmed">
+              Emergency fund
+            </Text>
+            <Text fz={22} fw={700}>
+              {d.emergency.months_covered === null ? "–" : `${d.emergency.months_covered.toFixed(1)} months`}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {formatMoney(d.emergency.liquid_assets)} in bank, cash, e-wallets and FDs, against{" "}
+              {formatMoney(d.emergency.average_monthly_spending)} average monthly spending (last 6 months, excluding tax). Aim for 3–6
+              months.
+            </Text>
+          </Card>
+          <Card withBorder>
+            <Text size="sm" c="dimmed" mb={6}>
+              50/30/20 in {monthLabel(month)}
+            </Text>
+            {split && split.needs_pct !== null ? (
+              <SplitBar
+                parts={[
+                  { label: "Needs", value: split.needs_pct ?? 0, color: VIZ.series1, target: 50 },
+                  { label: "Wants", value: split.wants_pct ?? 0, color: VIZ.series2, target: 30 },
+                  { label: "Saved", value: split.savings_pct ?? 0, color: VIZ.series3, target: 20 },
+                ]}
+              />
+            ) : (
+              <Text size="sm" c="dimmed">
+                No income recorded this month.
+              </Text>
+            )}
+          </Card>
+        </SimpleGrid>
+      )}
+
+      {d && (
+        <Grid>
+          <Grid.Col span={{ base: 12, md: 6 }}>
+            <Card withBorder>
+              <Text fw={600}>Income and spending by month</Text>
+              <Text size="xs" c="dimmed" mb="xs">
+                Last 12 months to {monthLabel(month)}. Transfers between your accounts are not counted.
+              </Text>
+              <IncomeSpendingChart data={trend} />
+            </Card>
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, md: 6 }}>
+            <Card withBorder>
+              <Text fw={600}>Net worth at each month end</Text>
+              <Text size="xs" c="dimmed" mb="xs">
+                Assets less loans and card balances, in RM.
+              </Text>
+              <NetWorthChart data={trend} />
+            </Card>
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, md: 6 }}>
+            <Card withBorder>
+              <Text fw={600}>Spending by category, {monthLabel(month)}</Text>
+              <Text size="xs" c="dimmed" mb="xs">
+                The black tick is the budget; ▲ marks a category over budget.
+              </Text>
+              {d.spending_by_category.length ? (
+                <SpendingBars
+                  data={d.spending_by_category.slice(0, 10).map((c) => ({ name: c.name, actual: Number(c.actual), budget: Number(c.budget) }))}
+                  onSelect={() => navigate("/budget")}
+                />
+              ) : (
+                <Text size="sm" c="dimmed">
+                  No spending recorded.
+                </Text>
+              )}
+            </Card>
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, md: 6 }}>
+            <Card withBorder h="100%">
+              <Group justify="space-between" mb="xs">
+                <Text fw={600}>Goals</Text>
+                <Anchor component={Link} to="/budget" size="xs">
+                  Manage goals
+                </Anchor>
+              </Group>
+              {d.goals.length ? (
+                <SimpleGrid cols={{ base: 1, xs: 2 }}>
+                  {d.goals.slice(0, 4).map((g) => (
+                    <GoalCard key={g.id} goal={g} compact />
+                  ))}
+                </SimpleGrid>
+              ) : (
+                <Text size="sm" c="dimmed">
+                  No goals yet. Add an emergency fund on the Budget page.
+                </Text>
+              )}
+            </Card>
+          </Grid.Col>
+        </Grid>
+      )}
 
       <Card withBorder p={0}>
         <Group justify="space-between" p="md" pb="xs">

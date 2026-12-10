@@ -15,7 +15,7 @@ const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/payees", label: "Payees" },
   { to: "/import", label: "Import" },
   { to: "/rules", label: "Rules" },
-  { to: "/budget", label: "Budget", soon: "Phase 3" },
+  { to: "/budget", label: "Budget" },
   { to: "/reports", label: "Reports", soon: "Phase 4" },
   { to: "/settings", label: "Settings" },
 ];

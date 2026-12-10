@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseDayFirst } from "./components/DateField";
-import { centsToString, formatMoney, parseCents, secretFromOtpauth, toCents } from "./lib";
+import { centsToString, formatMoney, monthLabel, parseCents, secretFromOtpauth, shiftMonth, toCents } from "./lib";
 
 describe("formatMoney", () => {
   it("formats ringgit with two decimals and grouping", () => {
@@ -53,5 +53,17 @@ describe("parseDayFirst", () => {
     expect(parseDayFirst("31/2/2026")).toBeNull();
     expect(parseDayFirst("12/31/2026")).toBeNull(); // US order is not accepted
     expect(parseDayFirst("hello")).toBeNull();
+  });
+});
+
+describe("months", () => {
+  it("moves across year ends", () => {
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2026-07", -11)).toBe("2025-08");
+  });
+  it("labels months", () => {
+    expect(monthLabel("2026-07")).toBe("July 2026");
+    expect(monthLabel("2026-07", true)).toBe("Jul 26");
   });
 });
