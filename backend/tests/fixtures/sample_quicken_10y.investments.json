@@ -1,0 +1,246 @@
+{
+  "year_ends": {
+    "2017-12-31": {
+      "cash": "274.00",
+      "holdings": {
+        "MAYBANK": {
+          "units": "200",
+          "cost": "1683.00"
+        },
+        "PBBANK": {
+          "units": "400",
+          "cost": "1739.00"
+        },
+        "PITTIKAL": {
+          "units": "1458.69",
+          "cost": "1399.42"
+        }
+      }
+    },
+    "2018-12-31": {
+      "cash": "909.00",
+      "holdings": {
+        "MAYBANK": {
+          "units": "200",
+          "cost": "1683.00"
+        },
+        "PBBANK": {
+          "units": "400",
+          "cost": "1739.00"
+        },
+        "TENAGA": {
+          "units": "200",
+          "cost": "2943.00"
+        },
+        "PITTIKAL": {
+          "units": "3534.6",
+          "cost": "3661.32"
+        }
+      }
+    },
+    "2019-12-31": {
+      "cash": "1093.90",
+      "holdings": {
+        "MAYBANK": {
+          "units": "500",
+          "cost": "4969.00"
+        },
+        "PBBANK": {
+          "units": "500",
+          "cost": "1739.00"
+        },
+        "TENAGA": {
+          "units": "300",
+          "cost": "4530.00"
+        },
+        "PITTIKAL": {
+          "units": "5099.54",
+          "cost": "5553.05"
+        }
+      }
+    },
+    "2020-12-31": {
+      "cash": "277.18",
+      "holdings": {
+        "MAYBANK": {
+          "units": "500",
+          "cost": "4969.00"
+        },
+        "PBBANK": {
+          "units": "500",
+          "cost": "1739.00"
+        },
+        "TENAGA": {
+          "units": "400",
+          "cost": "6002.00"
+        },
+        "AXIATA": {
+          "units": "300",
+          "cost": "1120.00"
+        },
+        "PITTIKAL": {
+          "units": "9115.34",
+          "cost": "11081.27"
+        }
+      }
+    },
+    "2021-12-31": {
+      "cash": "388.18",
+      "holdings": {
+        "MAYBANK": {
+          "units": "500",
+          "cost": "5362.00"
+        },
+        "PBBANK": {
+          "units": "1300",
+          "cost": "7130.00"
+        },
+        "TENAGA": {
+          "units": "500",
+          "cost": "7493.00"
+        },
+        "AXIATA": {
+          "units": "300",
+          "cost": "1120.00"
+        },
+        "PITTIKAL": {
+          "units": "9309.01",
+          "cost": "11400.30"
+        }
+      }
+    },
+    "2022-12-31": {
+      "cash": "889.18",
+      "holdings": {
+        "MAYBANK": {
+          "units": "600",
+          "cost": "6494.00"
+        },
+        "PBBANK": {
+          "units": "1300",
+          "cost": "7130.00"
+        },
+        "TENAGA": {
+          "units": "750",
+          "cost": "11134.00"
+        },
+        "AXIATA": {
+          "units": "800",
+          "cost": "3012.00"
+        },
+        "PITTIKAL": {
+          "units": "9479.99",
+          "cost": "11726.12"
+        }
+      }
+    },
+    "2023-12-31": {
+      "cash": "727.18",
+      "holdings": {
+        "MAYBANK": {
+          "units": "800",
+          "cost": "8977.00"
+        },
+        "PBBANK": {
+          "units": "1500",
+          "cost": "8667.00"
+        },
+        "TENAGA": {
+          "units": "750",
+          "cost": "11134.00"
+        },
+        "AXIATA": {
+          "units": "2100",
+          "cost": "7990.00"
+        },
+        "PITTIKAL": {
+          "units": "9668.13",
+          "cost": "12057.90"
+        }
+      }
+    },
+    "2024-12-31": {
+      "cash": "344.69",
+      "holdings": {
+        "MAYBANK": {
+          "units": "800",
+          "cost": "8977.00"
+        },
+        "PBBANK": {
+          "units": "1900",
+          "cost": "12030.00"
+        },
+        "TENAGA": {
+          "units": "750",
+          "cost": "11134.00"
+        },
+        "AXIATA": {
+          "units": "2400",
+          "cost": "10380.44"
+        },
+        "PITTIKAL": {
+          "units": "12233.59",
+          "cost": "17157.44"
+        }
+      }
+    },
+    "2025-12-31": {
+      "cash": "1760.19",
+      "holdings": {
+        "MAYBANK": {
+          "units": "800",
+          "cost": "8977.00"
+        },
+        "PBBANK": {
+          "units": "2100",
+          "cost": "14005.00"
+        },
+        "TENAGA": {
+          "units": "950",
+          "cost": "15100.00"
+        },
+        "AXIATA": {
+          "units": "2400",
+          "cost": "10380.44"
+        },
+        "PITTIKAL": {
+          "units": "12435.04",
+          "cost": "17585.60"
+        }
+      }
+    },
+    "2026-11-30": {
+      "cash": "1553.69",
+      "holdings": {
+        "MAYBANK": {
+          "units": "800",
+          "cost": "8977.00"
+        },
+        "PBBANK": {
+          "units": "2100",
+          "cost": "14005.00"
+        },
+        "TENAGA": {
+          "units": "950",
+          "cost": "15100.00"
+        },
+        "AXIATA": {
+          "units": "3600",
+          "cost": "15752.44"
+        },
+        "PITTIKAL": {
+          "units": "12435.04",
+          "cost": "17585.60"
+        }
+      }
+    }
+  },
+  "market_value": "99271.51",
+  "prices": {
+    "MAYBANK": "17.37",
+    "PBBANK": "10.81",
+    "TENAGA": "21.99",
+    "AXIATA": "4.16",
+    "PITTIKAL": "2.0309"
+  }
+}

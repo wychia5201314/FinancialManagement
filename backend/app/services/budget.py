@@ -12,7 +12,7 @@ at the category's first budgeted month.
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import ROUND_CEILING, Decimal
 from typing import Any
 
@@ -24,6 +24,13 @@ from app.models.budget import BUDGET_GROUPS
 from app.models.ledger import CATEGORY_TYPES
 from app.services import audit
 from app.services.ledger import LedgerError, account_balances, full_names, get_account
+
+
+def _market_values(db: Session, on: date) -> dict[int, Decimal]:
+    from app.services.invest import market_values  # invest builds on budget's neighbours
+
+    return market_values(db, on)
+
 
 ZERO = Decimal(0)
 CENT = Decimal("0.01")
@@ -543,10 +550,15 @@ def average_monthly_spending(db: Session, today: date, months: int = 6) -> Decim
     return (total / months).quantize(CENT)
 
 
-def goal_status(db: Session, g: Goal, today: date, balances=None, avg=None) -> dict[str, Any]:
+def goal_status(
+    db: Session, g: Goal, today: date, balances=None, avg=None, market=None
+) -> dict[str, Any]:
     balances = balances if balances is not None else account_balances(db)
+    market = market if market is not None else _market_values(db, today)
     if g.account_ids:
-        current = sum((balances[a].balance for a in g.account_ids if a in balances), ZERO)
+        current = sum(
+            (market.get(a, balances[a].balance) for a in g.account_ids if a in balances), ZERO
+        )
     else:
         current = g.saved_manual
     if g.kind == "EMERGENCY":
@@ -631,13 +643,17 @@ def net_worth_by_month(db: Session, months: list[date]) -> list[Decimal]:
         .group_by(m)
         .order_by(m)
     ).all()
+    from app.services.invest import revaluation
+
     out, running, i = [], ZERO, 0
     deltas = [((d.date() if hasattr(d, "date") else d), v) for d, v in rows]
     for month in months:
         while i < len(deltas) and deltas[i][0] <= month:
             running += deltas[i][1]
             i += 1
-        out.append(running)
+        # Investments at market and foreign accounts at the rate, at the month end.
+        end = add_months(month, 1) - timedelta(days=1)
+        out.append(running + sum(revaluation(db, end).values(), ZERO))
     return out
 
 
@@ -668,9 +684,10 @@ def dashboard(db: Session, month: date, today: date) -> dict[str, Any]:
     worth = net_worth_by_month(db, months)
 
     balances = account_balances(db)
+    market = _market_values(db, today)
     liquid = sum(
         (
-            balances[a.id].balance
+            market.get(a.id, balances[a.id].balance)
             for a in db.scalars(
                 select(Account).where(
                     Account.type == "ASSET",
@@ -684,7 +701,7 @@ def dashboard(db: Session, month: date, today: date) -> dict[str, Any]:
     )
     avg = average_monthly_spending(db, today)
     goals = [
-        goal_status(db, g, today, balances, avg)
+        goal_status(db, g, today, balances, avg, market)
         for g in db.scalars(select(Goal).where(~Goal.is_archived).order_by(Goal.id))
     ]
     return {

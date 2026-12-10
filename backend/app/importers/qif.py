@@ -52,10 +52,7 @@ INVESTMENT_TYPES = {"Invst", "Port", "401(k)/403(b)", "Mutual"}
 
 # Sections that hold no transactions this app imports (yet). They are counted, then skipped.
 SKIPPED_SECTIONS = {
-    "Invst": "Investment transactions",
     "Memorized": "Memorized payees",
-    "Prices": "Security prices",
-    "Security": "Securities",
     "Invoice": "Invoices",
     "Bill": "Scheduled bills",
     "Budget": "Budgets",
@@ -89,12 +86,40 @@ class QifTxn:
 
 
 @dataclass
+class QifInvTxn:
+    """One line of an investment register (!Type:Invst)."""
+
+    line: int
+    date_raw: str
+    action: str  # Quicken's N field: Buy, BuyX, Sell, Div, ReinvDiv, XIn, StkSplit...
+    security: str | None  # Y: security name
+    price: Decimal | None  # I
+    quantity: Decimal | None  # Q (for StkSplit: new per old x 10)
+    amount: Decimal | None  # T
+    commission: Decimal  # O
+    memo: str | None  # M
+    cleared: str
+    transfer: str | None  # L: [Account] for the X actions
+    transfer_amount: Decimal | None  # $
+    payee: str | None  # P
+    when: date | None = None
+
+
+@dataclass
+class QifSecurity:
+    name: str
+    symbol: str | None
+    kind: str | None  # Stock, Mutual Fund, Bond, ETF...
+
+
+@dataclass
 class QifAccount:
     name: str
     qtype: str  # Bank, Cash, CCard, Oth A, Oth L, Invst...
     description: str | None = None
     credit_limit: Decimal | None = None
     txns: list[QifTxn] = field(default_factory=list)
+    inv_txns: list[QifInvTxn] = field(default_factory=list)
 
     @property
     def is_investment(self) -> bool:
@@ -118,6 +143,9 @@ class QifFile:
     date_order: str  # "DMY" or "MDY"
     date_order_detected: bool  # False when every date fits both orders
     date_order_conflict: bool = False  # True when the file has dates of both kinds
+    securities: dict[str, QifSecurity] = field(default_factory=dict)  # by name
+    # (security symbol or name, price, date)
+    prices: list[tuple[str, Decimal, str, date | None]] = field(default_factory=list)
 
     def txn_count(self) -> int:
         return sum(len(a.txns) for a in self.accounts.values())
@@ -339,11 +367,64 @@ def _txn(first: int, rec: list[tuple[str, str]]) -> QifTxn:
     return txn
 
 
+def _inv_txn(first: int, rec: list[tuple[str, str]]) -> QifInvTxn:
+    t = QifInvTxn(first, "", "", None, None, None, None, ZERO, None, "U", None, None, None)
+    for code, value in rec:
+        v = value.strip()
+        if code == "D":
+            t.date_raw = v
+        elif code == "N":
+            t.action = v
+        elif code == "Y":
+            t.security = v or None
+        elif code == "I":
+            t.price = parse_amount(v) if v else None
+        elif code == "Q":
+            t.quantity = parse_amount(v) if v else None
+        elif code == "T" or (code == "U" and t.amount is None):
+            t.amount = parse_amount(v) if v else None
+        elif code == "O":
+            t.commission = parse_amount(v) if v else ZERO
+        elif code == "M":
+            t.memo = v or None
+        elif code == "P":
+            t.payee = v or None
+        elif code == "C":
+            t.cleared = cleared_state(v)
+        elif code == "L":
+            t.transfer = v or None
+        elif code == "$":
+            t.transfer_amount = parse_amount(v) if v else None
+    if not t.date_raw:
+        raise QifError(f"Line {first}: investment transaction without a date (D line).")
+    return t
+
+
+def _price_lines(body: list[str]) -> list[tuple[str, Decimal, str]]:
+    """!Type:Prices records: "SYMBOL",9.10," 3/28'17" (one per record)."""
+    import csv
+
+    out = []
+    for line in body:
+        line = line.strip()
+        if not line or line.startswith("^"):
+            continue
+        row = next(csv.reader([line]))
+        if len(row) >= 3 and row[0].strip():
+            try:
+                out.append((row[0].strip(), parse_amount(row[1]), row[2].strip()))
+            except QifError:
+                continue
+    return out
+
+
 def parse(text: str, date_order: str | None = None) -> QifFile:
     """Parse QIF text. ``date_order`` ("DMY"/"MDY") overrides detection."""
     accounts: dict[str, QifAccount] = {}
     categories: dict[str, QifCategory] = {}
     classes: list[str] = []
+    securities: dict[str, QifSecurity] = {}
+    price_rows: list[tuple[str, Decimal, str]] = []
     skipped: dict[str, int] = {}
     warnings: list[str] = []
     current: QifAccount | None = None
@@ -409,6 +490,26 @@ def parse(text: str, date_order: str | None = None) -> QifFile:
                         classes.append(value.strip())
             continue
 
+        if qtype.lower() == "security":
+            for _first, rec in _records(body, start):
+                f = {code: value.strip() for code, value in rec}
+                if f.get("N"):
+                    securities[f["N"]] = QifSecurity(f["N"], f.get("S") or None, f.get("T") or None)
+            continue
+
+        if qtype.lower() == "prices":
+            price_rows.extend(_price_lines(body))
+            continue
+
+        if qtype.lower() == "invst":
+            if current is None:
+                current = accounts.setdefault("Investments", QifAccount("Investments", "Invst"))
+            if not current.is_investment:
+                current.qtype = "Invst"
+            for first, rec in _records(body, start):
+                current.inv_txns.append(_inv_txn(first, rec))
+            continue
+
         skip_label = next(
             (label for k, label in SKIPPED_SECTIONS.items() if k.lower() == qtype.lower()), None
         )
@@ -416,8 +517,6 @@ def parse(text: str, date_order: str | None = None) -> QifFile:
             count = sum(1 for _ in _records(body, start))
             label = skip_label or f"{qtype} records"
             skipped[label] = skipped.get(label, 0) + count
-            if qtype == "Invst" and current is not None and not current.is_investment:
-                current.qtype = "Invst"
             continue
 
         # A register of a cash-type account.
@@ -438,6 +537,7 @@ def parse(text: str, date_order: str | None = None) -> QifFile:
         raise QifError("This is not a QIF file: it has no ! header lines.")
 
     raws = [t.date_raw for a in accounts.values() for t in a.txns]
+    raws += [t.date_raw for a in accounts.values() for t in a.inv_txns]
     if date_order in ("DMY", "MDY"):
         order, detected, conflict = date_order, True, False
     else:
@@ -451,8 +551,18 @@ def parse(text: str, date_order: str | None = None) -> QifFile:
         for acc in accounts.values():
             for t in acc.txns:
                 t.when = parse_date(t.date_raw, order)
+            for it in acc.inv_txns:
+                it.when = parse_date(it.date_raw, order)
 
+    prices = []
+    for sym, price, raw in price_rows:
+        try:
+            prices.append((sym, price, raw, None if conflict else parse_date(raw, order)))
+        except QifError:
+            warnings.append(f"A price for {sym} has an unreadable date {raw!r}; skipped.")
     return QifFile(
+        securities=securities,
+        prices=prices,
         accounts=accounts,
         categories=categories,
         classes=classes,

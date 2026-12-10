@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from sqlalchemy import Select, and_, case, func, or_, select, update
@@ -24,6 +24,11 @@ class LedgerError(Exception):
         self.status_code = status_code
 
 
+def to_myr(amount: Decimal, rate: Decimal) -> Decimal:
+    """A foreign amount in ringgit at a rate, to the sen (half up, as banks round)."""
+    return (amount * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
 def not_found(what: str) -> LedgerError:
     return LedgerError(f"{what} not found.", 404)
 
@@ -33,28 +38,32 @@ def not_found(what: str) -> LedgerError:
 
 @dataclass
 class Balances:
-    balance: Decimal = ZERO
+    balance: Decimal = ZERO  # ringgit (book)
     cleared: Decimal = ZERO
     count: int = 0
+    native: Decimal = ZERO  # in the account's own currency
+    cleared_native: Decimal = ZERO
 
 
 def account_balances(db: Session, as_of: date | None = None) -> dict[int, Balances]:
     posted = Txn.status == "POSTED"
+    native = func.coalesce(Posting.fx_amount, Posting.amount)
+    is_cleared = and_(posted, Posting.cleared != "U")
     q = (
         select(
             Posting.account_id,
             func.coalesce(func.sum(case((posted, Posting.amount), else_=0)), 0),
-            func.coalesce(
-                func.sum(case((and_(posted, Posting.cleared != "U"), Posting.amount), else_=0)), 0
-            ),
+            func.coalesce(func.sum(case((is_cleared, Posting.amount), else_=0)), 0),
             func.count(Posting.id),
+            func.coalesce(func.sum(case((posted, native), else_=0)), 0),
+            func.coalesce(func.sum(case((is_cleared, native), else_=0)), 0),
         )
         .join(Txn, Txn.id == Posting.txn_id)
         .group_by(Posting.account_id)
     )
     if as_of is not None:
         q = q.where(Txn.txn_date <= as_of)
-    return {aid: Balances(bal, clr, n) for aid, bal, clr, n in db.execute(q)}
+    return {aid: Balances(bal, clr, n, nat, cnat) for aid, bal, clr, n, nat, cnat in db.execute(q)}
 
 
 def full_names(accounts: list[Account]) -> dict[int, str]:
@@ -127,6 +136,8 @@ def system_account(db: Session, code: str) -> Account:
 def create_account(db: Session, data: AccountIn, user_id: int) -> Account:
     subtype = "CATEGORY" if data.type in CATEGORY_TYPES else data.subtype
     _check_subtype(data.type, subtype)
+    if data.currency != "MYR" and data.type not in ("ASSET", "LIABILITY"):
+        raise LedgerError("Only accounts can be in a foreign currency; categories are in ringgit.")
     _check_parent(db, data.type, data.parent_id, None)
     _check_unique_name(db, data.name, data.parent_id, None)
     acc = Account(
@@ -135,7 +146,8 @@ def create_account(db: Session, data: AccountIn, user_id: int) -> Account:
         subtype=subtype,
         parent_id=data.parent_id,
         note=data.note,
-        currency="MYR",
+        currency=data.currency,
+        cost_method=data.cost_method,
     )
     db.add(acc)
     db.flush()
@@ -154,15 +166,30 @@ def create_account(db: Session, data: AccountIn, user_id: int) -> Account:
         if data.opening_date is None:
             raise LedgerError("Give the date of the opening balance.")
         equity = system_account(db, "OPENING_BALANCE")
+        if acc.currency == "MYR":
+            mine = {"account_id": acc.id, "amount": data.opening_balance, "cleared": "C"}
+        else:
+            from app.services.invest import fx_rate  # builds on this module
+
+            rate = data.opening_rate or fx_rate(db, acc.currency, data.opening_date)
+            if rate is None:
+                raise LedgerError(
+                    f"Enter the {acc.currency} exchange rate on the opening date, or add it "
+                    "to the exchange-rate table first."
+                )
+            myr = to_myr(data.opening_balance, rate)
+            mine = {
+                "account_id": acc.id,
+                "amount": myr,
+                "fx_amount": data.opening_balance,
+                "cleared": "C",
+            }
         create_txn(
             db,
             TxnIn(
                 date=data.opening_date,
                 payee="Opening Balance",
-                postings=[
-                    {"account_id": acc.id, "amount": data.opening_balance, "cleared": "C"},
-                    {"account_id": equity.id, "amount": -data.opening_balance},
-                ],
+                postings=[mine, {"account_id": equity.id, "amount": -mine["amount"]}],
             ),
             user_id,
         )
@@ -188,11 +215,14 @@ def update_account(db: Session, account_id: int, data: AccountPatch, user_id: in
         acc.note = data.note
     if "sort_order" in fields and data.sort_order is not None:
         acc.sort_order = data.sort_order
+    recost = "cost_method" in fields and data.cost_method and data.cost_method != acc.cost_method
+    if recost:
+        acc.cost_method = data.cost_method
     if "is_closed" in fields and data.is_closed is not None and data.is_closed != acc.is_closed:
         if data.is_closed and acc.system_code:
             raise LedgerError("System accounts cannot be closed.")
         if data.is_closed and acc.type in ("ASSET", "LIABILITY"):
-            bal = account_balances(db).get(acc.id, Balances()).balance
+            bal = account_balances(db).get(acc.id, Balances()).native
             if bal != ZERO:
                 raise LedgerError(
                     f"The balance must be zero before closing (it is {bal:,.2f}). "
@@ -200,6 +230,10 @@ def update_account(db: Session, account_id: int, data: AccountPatch, user_id: in
                 )
         acc.is_closed = data.is_closed
     db.flush()
+    if recost:
+        from app.services.invest import recompute_account
+
+        recompute_account(db, acc.id)
     audit.record(
         db,
         "account.updated",
@@ -266,6 +300,8 @@ def _account_snapshot(a: Account) -> dict[str, Any]:
         "parent_id": a.parent_id,
         "is_closed": a.is_closed,
         "note": a.note,
+        "currency": a.currency,
+        "cost_method": a.cost_method,
     }
 
 
@@ -326,8 +362,17 @@ def _validate(db: Session, data: TxnIn, existing: Txn | None) -> dict[int, Accou
     for a in accounts.values():
         if a.is_closed and a.id not in already:
             raise LedgerError(f"{a.name!r} is closed. Reopen it to record new transactions.")
-        if a.currency != "MYR":  # pragma: no cover - foreign currency arrives in Phase 5
-            raise LedgerError("Foreign-currency accounts are not supported yet.")
+    for p in data.postings:
+        a = accounts[p.account_id]
+        if a.currency == "MYR":
+            if p.fx_amount is not None:
+                raise LedgerError(f"{a.name!r} is in ringgit; give only the ringgit amount.")
+        elif p.fx_amount is None or p.fx_amount == ZERO:
+            raise LedgerError(f"Give the amount in {a.currency} for {a.name!r}.")
+        elif (p.fx_amount > 0) != (p.amount > 0):
+            raise LedgerError(
+                f"For {a.name!r} the {a.currency} and ringgit amounts must have the same sign."
+            )
     if not any(a.type in BALANCE_SHEET_TYPES for a in accounts.values()):
         raise LedgerError("A transaction must involve at least one account, not only categories.")
     return accounts
@@ -378,7 +423,13 @@ def _apply(db: Session, txn: Txn, data: TxnIn, accounts: dict[int, Account]) -> 
     txn.reference = data.reference
     txn.tags = _tags(db, data.tags)
     txn.postings = [
-        Posting(account_id=p.account_id, amount=p.amount, memo=p.memo, cleared=p.cleared)
+        Posting(
+            account_id=p.account_id,
+            amount=p.amount,
+            fx_amount=p.fx_amount,
+            memo=p.memo,
+            cleared=p.cleared,
+        )
         for p in data.postings
     ]
     # Learn the payee's usual category from a simple (one-category) transaction.
@@ -399,6 +450,7 @@ def txn_snapshot(txn: Txn) -> dict[str, Any]:
             {
                 "account_id": p.account_id,
                 "amount": str(p.amount),
+                "fx_amount": str(p.fx_amount) if p.fx_amount is not None else None,
                 "memo": p.memo,
                 "cleared": p.cleared,
             }
@@ -507,13 +559,14 @@ class RegisterLine:
 
 
 def _register_query(account_id: int) -> Select:
-    posted_amount = case((Txn.status == "POSTED", Posting.amount), else_=0)
+    native = func.coalesce(Posting.fx_amount, Posting.amount)  # the account's own currency
+    posted_amount = case((Txn.status == "POSTED", native), else_=0)
     running = func.sum(posted_amount).over(order_by=(Txn.txn_date, Txn.id, Posting.id))
     return (
         select(
             Posting.id.label("posting_id"),
             Posting.txn_id,
-            Posting.amount,
+            native.label("amount"),
             Posting.cleared,
             Posting.memo.label("posting_memo"),
             Txn.txn_date,
@@ -608,10 +661,15 @@ class MonthSummary:
 
 
 def month_summary(db: Session, first: date, last: date) -> MonthSummary:
+    from app.services.invest import revaluation  # builds on this module
+
     balances = account_balances(db, as_of=last)
     types = {aid: t for aid, t in db.execute(select(Account.id, Account.type))}
+    reval = revaluation(db, last)  # investments at market, foreign accounts at today's rate
     assets = sum((b.balance for a, b in balances.items() if types[a] == "ASSET"), ZERO)
     liabilities = sum((b.balance for a, b in balances.items() if types[a] == "LIABILITY"), ZERO)
+    assets += sum((v for a, v in reval.items() if types[a] == "ASSET"), ZERO)
+    liabilities += sum((v for a, v in reval.items() if types[a] == "LIABILITY"), ZERO)
     q = (
         select(Account.type, func.coalesce(func.sum(Posting.amount), 0))
         .join(Posting, Posting.account_id == Account.id)

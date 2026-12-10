@@ -14,15 +14,20 @@ export interface Account {
   is_closed: boolean;
   is_system: boolean;
   sort_order: number;
-  balance: string;
+  balance: string; // book value in ringgit
   cleared_balance: string;
   posting_count: number;
+  balance_native: string; // in the account's own currency
+  cleared_native: string;
+  market_value: string; // ringgit today: investments at market, foreign at today's rate
+  cost_method: "AVERAGE" | "FIFO";
 }
 
 export interface Posting {
   id?: number;
   account_id: number;
   amount: string;
+  fx_amount?: string | null;
   memo: string | null;
   cleared: "U" | "C" | "R";
 }
@@ -44,7 +49,7 @@ export interface TxnInput {
   memo: string | null;
   reference: string | null;
   tags: string[];
-  postings: { account_id: number; amount: string; memo: string | null; cleared: "U" | "C" }[];
+  postings: { account_id: number; amount: string; fx_amount?: string | null; memo: string | null; cleared: "U" | "C" }[];
 }
 
 export interface RegisterRow {
@@ -88,9 +93,12 @@ export interface AccountInput {
   note?: string | null;
   opening_balance?: string;
   opening_date?: string | null;
+  currency?: string;
+  opening_rate?: string | null;
+  cost_method?: "AVERAGE" | "FIFO";
 }
 
-export type AccountPatch = Partial<Pick<Account, "name" | "subtype" | "parent_id" | "note" | "is_closed">>;
+export type AccountPatch = Partial<Pick<Account, "name" | "subtype" | "parent_id" | "note" | "is_closed" | "cost_method">>;
 
 export const ledgerApi = {
   accounts: () => api<Account[]>("/accounts"),

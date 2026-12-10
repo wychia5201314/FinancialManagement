@@ -95,6 +95,8 @@ class Account(TimestampMixin, Base):
     # System accounts (e.g. Opening Balance Equity) can be renamed but not deleted.
     system_code: Mapped[str | None] = mapped_column(String(32), unique=True)
     is_closed: Mapped[bool] = mapped_column(default=False)
+    # Investment accounts: how the cost of units sold is worked out.
+    cost_method: Mapped[str] = mapped_column(String(8), default="AVERAGE", server_default="AVERAGE")
     sort_order: Mapped[int] = mapped_column(default=0)
     # Set when an import created this account or category (removed again on undo if unused).
     import_batch_id: Mapped[int | None] = mapped_column(
@@ -169,13 +171,19 @@ class Posting(Base):
     __table_args__ = (
         CheckConstraint("amount <> 0", name="nonzero"),
         CheckConstraint(f"cleared IN {CLEARED_STATES}", name="cleared"),
+        CheckConstraint(
+            "fx_amount IS NULL OR (fx_amount <> 0 AND sign(fx_amount) = sign(amount))",
+            name="fx_sign",
+        ),
         Index("ix_posting_account_txn", "account_id", "txn_id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     txn_id: Mapped[int] = mapped_column(ForeignKey("txn.id", ondelete="CASCADE"), index=True)
     account_id: Mapped[int] = mapped_column(ForeignKey("account.id", ondelete="RESTRICT"))
-    amount: Mapped[Decimal] = mapped_column(MONEY)
+    amount: Mapped[Decimal] = mapped_column(MONEY)  # always in ringgit
+    # For a foreign-currency account: the amount in the account's own currency.
+    fx_amount: Mapped[Decimal | None] = mapped_column(MONEY)
     memo: Mapped[str | None]
     cleared: Mapped[str] = mapped_column(String(1), default="U")
 

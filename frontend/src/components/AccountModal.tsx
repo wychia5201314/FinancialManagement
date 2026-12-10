@@ -8,6 +8,8 @@ import { KIND_GROUPS, kindOf } from "../accountKinds";
 import { centsToString, parseCents, todayMY } from "../lib";
 import { DateField } from "./DateField";
 
+export const CURRENCIES = ["MYR", "USD", "SGD", "EUR", "GBP", "AUD", "NZD", "CNY", "HKD", "JPY", "THB", "IDR", "INR", "CHF", "CAD", "TWD", "KRW", "PHP", "VND", "AED"];
+
 const KIND_OPTIONS = KIND_GROUPS.map((g) => ({
   group: g.group,
   items: g.kinds.map((k) => ({ value: k.subtype, label: k.label })),
@@ -22,6 +24,9 @@ export function AccountModal({ opened, onClose, account }: { opened: boolean; on
   const [opening, setOpening] = useState("");
   const [openingDate, setOpeningDate] = useState(todayMY());
   const [note, setNote] = useState("");
+  const [currency, setCurrency] = useState<string | null>("MYR");
+  const [rate, setRate] = useState("");
+  const [costMethod, setCostMethod] = useState<string | null>("AVERAGE");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,6 +36,9 @@ export function AccountModal({ opened, onClose, account }: { opened: boolean; on
     setOpening("");
     setOpeningDate(todayMY());
     setNote(account?.note ?? "");
+    setCurrency(account?.currency ?? "MYR");
+    setRate("");
+    setCostMethod(account?.cost_method ?? "AVERAGE");
     setError(null);
   }, [opened, account]);
 
@@ -54,7 +62,14 @@ export function AccountModal({ opened, onClose, account }: { opened: boolean; on
     e.preventDefault();
     setError(null);
     if (!kind) return setError("Choose what kind of account this is.");
-    if (account) return update.mutate({ name, subtype: kind.subtype, note: note || null });
+    const isInvestment = kind.subtype === "INVESTMENT" || kind.subtype === "PRS";
+    if (account)
+      return update.mutate({
+        name,
+        subtype: kind.subtype,
+        note: note || null,
+        ...(isInvestment ? { cost_method: (costMethod ?? "AVERAGE") as "AVERAGE" | "FIFO" } : {}),
+      });
     const cents = opening ? parseCents(opening) : 0;
     if (cents === null || cents < 0) return setError("Enter the opening balance as a positive amount, e.g. 1500.00.");
     // A liability's balance is what you owe, stored as a negative amount.
@@ -66,6 +81,9 @@ export function AccountModal({ opened, onClose, account }: { opened: boolean; on
       note: note || null,
       opening_balance: centsToString(signed),
       opening_date: cents ? openingDate : null,
+      currency: currency ?? "MYR",
+      opening_rate: currency !== "MYR" && rate.trim() ? rate.trim() : null,
+      cost_method: (costMethod ?? "AVERAGE") as "AVERAGE" | "FIFO",
     });
   };
 
@@ -84,6 +102,35 @@ export function AccountModal({ opened, onClose, account }: { opened: boolean; on
             allowDeselect={false}
           />
           {!account && (
+            <Select
+              label="Currency"
+              description="Ringgit for Malaysian accounts; another currency for e.g. a USD brokerage or SGD savings"
+              data={CURRENCIES}
+              value={currency}
+              onChange={setCurrency}
+              searchable
+              allowDeselect={false}
+            />
+          )}
+          {account && account.currency !== "MYR" && (
+            <Text size="sm" c="dimmed">
+              Currency: {account.currency}
+            </Text>
+          )}
+          {(kind?.subtype === "INVESTMENT" || kind?.subtype === "PRS") && (
+            <Select
+              label="Cost of units sold"
+              description="Average cost is the usual Malaysian practice; FIFO (oldest first) matches Quicken's default"
+              data={[
+                { value: "AVERAGE", label: "Average cost" },
+                { value: "FIFO", label: "First in, first out (FIFO)" },
+              ]}
+              value={costMethod}
+              onChange={setCostMethod}
+              allowDeselect={false}
+            />
+          )}
+          {!account && (
             <Group grow align="flex-start">
               <TextInput
                 label={kind?.type === "LIABILITY" ? "Amount owed today" : "Balance today"}
@@ -94,6 +141,15 @@ export function AccountModal({ opened, onClose, account }: { opened: boolean; on
                 onChange={(e) => setOpening(e.currentTarget.value)}
               />
               <DateField label="As of" description="Date of that balance" value={openingDate} onChange={setOpeningDate} />
+              {currency !== "MYR" && opening && (
+                <TextInput
+                  label={`Rate (RM per ${currency})`}
+                  description="Blank: from the rate table"
+                  inputMode="decimal"
+                  value={rate}
+                  onChange={(e) => setRate(e.currentTarget.value)}
+                />
+              )}
             </Group>
           )}
           <Textarea label="Note" placeholder="Account number (last 4 digits), branch…" value={note} onChange={(e) => setNote(e.currentTarget.value)} autosize minRows={2} />

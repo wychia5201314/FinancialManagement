@@ -195,6 +195,27 @@ T-149.00
 PUnifi
 LUtilities:Internet
 ^
+!Type:Security
+NMalayan Banking Bhd
+SMAYBANK
+TStock
+^
+NPublic Bank Bhd
+SPBBANK
+TStock
+^
+NTenaga Nasional Bhd
+STENAGA
+TStock
+^
+NAxiata Group Bhd
+SAXIATA
+TStock
+^
+NPublic Ittikal Fund
+SPITTIKAL
+TMutual Fund
+^
 !Option:AutoSwitch
 !Account
 NMaybank Savings
@@ -91019,15 +91040,2525 @@ TInvst
 ^
 !Type:Invst
 D3/28'17
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D3/30'17
 NBuy
-YMaybank
-I8.50
-Q100
-T850.00
+YPublic Ittikal Fund
+I0.9560
+Q1412.13
+U1,350.00
+T1,350.00
 CX
 ^
 D6/28'17
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D6/30'17
+NBuy
+YMalayan Banking Bhd
+I8.25
+Q100
+U832.00
+T832.00
+O7.00
+CX
+^
+D9/28'17
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D9/30'17
+NBuy
+YMalayan Banking Bhd
+I8.44
+Q100
+U851.00
+T851.00
+O7.00
+CX
+^
+D12/15'17
 NDiv
-YMaybank
-T25.00
+YMalayan Banking Bhd
+M0.23 sen per share x 200
+U46.00
+T46.00
+CX
+^
+D12/15'17
+NReinvDiv
+YPublic Ittikal Fund
+I1.0614
+Q46.56
+U49.42
+T49.42
+CX
+^
+D12/28'17
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D12/30'17
+NBuy
+YPublic Bank Bhd
+I4.33
+Q400
+U1,739.00
+T1,739.00
+O7.00
+CX
+^
+D3/28'18
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D6/15'18
+NDiv
+YMalayan Banking Bhd
+M0.21 sen per share x 200
+U42.00
+T42.00
+CX
+^
+D6/15'18
+NDiv
+YPublic Bank Bhd
+M0.16 sen per share x 400
+U64.00
+T64.00
+CX
+^
+D6/28'18
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D6/30'18
+NBuy
+YPublic Ittikal Fund
+I1.0890
+Q1966.94
+U2,142.00
+T2,142.00
+CX
+^
+D9/28'18
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D9/30'18
+NBuy
+YTenaga Nasional Bhd
+I14.46
+Q100
+U1,453.00
+T1,453.00
+O7.00
+CX
+^
+D12/15'18
+NDiv
+YMalayan Banking Bhd
+M0.1 sen per share x 200
+U20.00
+T20.00
+CX
+^
+D12/15'18
+NDiv
+YPublic Bank Bhd
+M0.16 sen per share x 400
+U64.00
+T64.00
+CX
+^
+D12/15'18
+NDiv
+YTenaga Nasional Bhd
+M0.3 sen per share x 100
+U30.00
+T30.00
+CX
+^
+D12/15'18
+NReinvDiv
+YPublic Ittikal Fund
+I1.1003
+Q108.97
+U119.90
+T119.90
+CX
+^
+D12/28'18
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D12/30'18
+NBuy
+YTenaga Nasional Bhd
+I14.83
+Q100
+U1,490.00
+T1,490.00
+O7.00
+CX
+^
+D3/28'19
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D3/30'19
+NBuy
+YPublic Ittikal Fund
+I1.2045
+Q1426.40
+U1,718.10
+T1,718.10
+CX
+^
+D5/20'19
+NStkSplit
+YPublic Bank Bhd
+MBonus issue 1 for 4
+Q12.5
+CX
+^
+D6/15'19
+NDiv
+YMalayan Banking Bhd
+M0.09 sen per share x 200
+U18.00
+T18.00
+CX
+^
+D6/15'19
+NDiv
+YPublic Bank Bhd
+M0.09 sen per share x 500.00
+U45.00
+T45.00
+CX
+^
+D6/15'19
+NDiv
+YTenaga Nasional Bhd
+M0.09 sen per share x 200
+U18.00
+T18.00
+CX
+^
+D6/28'19
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D6/30'19
+NBuy
+YTenaga Nasional Bhd
+I15.80
+Q100
+U1,587.00
+T1,587.00
+O7.00
+CX
+^
+D9/28'19
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D9/30'19
+NBuy
+YMalayan Banking Bhd
+I10.60
+Q100
+U1,067.00
+T1,067.00
+O7.00
+CX
+^
+D12/15'19
+NDiv
+YMalayan Banking Bhd
+M0.2 sen per share x 300
+U60.00
+T60.00
+CX
+^
+D12/15'19
+NDiv
+YPublic Bank Bhd
+M0.09 sen per share x 500.00
+U45.00
+T45.00
+CX
+^
+D12/15'19
+NDiv
+YTenaga Nasional Bhd
+M0.3 sen per share x 300
+U90.00
+T90.00
+CX
+^
+D12/15'19
+NReinvDiv
+YPublic Ittikal Fund
+I1.2533
+Q138.54
+U173.63
+T173.63
+CX
+^
+D12/28'19
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D12/30'19
+NBuy
+YMalayan Banking Bhd
+I11.06
+Q200
+U2,219.00
+T2,219.00
+O7.00
+CX
+^
+D3/28'20
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D3/30'20
+NBuy
+YPublic Ittikal Fund
+I1.3800
+Q2017.76
+U2,784.51
+T2,784.51
+CX
+^
+D6/15'20
+NDiv
+YMalayan Banking Bhd
+M0.1 sen per share x 500
+U50.00
+T50.00
+CX
+^
+D6/15'20
+NDiv
+YPublic Bank Bhd
+M0.09 sen per share x 500.00
+U45.00
+T45.00
+CX
+^
+D6/15'20
+NDiv
+YTenaga Nasional Bhd
+M0.27 sen per share x 300
+U81.00
+T81.00
+CX
+^
+D6/28'20
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D6/30'20
+NBuy
+YAxiata Group Bhd
+I3.71
+Q300
+U1,120.00
+T1,120.00
+O7.00
+CX
+^
+D9/28'20
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D9/30'20
+NBuy
+YTenaga Nasional Bhd
+I14.65
+Q100
+U1,472.00
+T1,472.00
+O7.00
+CX
+^
+D11/30'20
+NMiscExp
+MCustody fee
+U10.60
+T10.60
+CX
+^
+D12/15'20
+NDiv
+YMalayan Banking Bhd
+M0.15 sen per share x 500
+U75.00
+T75.00
+CX
+^
+D12/15'20
+NDiv
+YPublic Bank Bhd
+M0.3 sen per share x 500.00
+U150.00
+T150.00
+CX
+^
+D12/15'20
+NDiv
+YTenaga Nasional Bhd
+M0.26 sen per share x 400
+U104.00
+T104.00
+CX
+^
+D12/15'20
+NDiv
+YAxiata Group Bhd
+M0.2 sen per share x 300
+U60.00
+T60.00
+CX
+^
+D12/15'20
+NReinvDiv
+YPublic Ittikal Fund
+I1.3732
+Q181.40
+U249.10
+T249.10
+CX
+^
+D12/28'20
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D12/30'20
+NBuy
+YPublic Ittikal Fund
+I1.3732
+Q1816.64
+U2,494.61
+T2,494.61
+CX
+^
+D3/28'21
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D3/30'21
+NBuy
+YMalayan Banking Bhd
+I11.06
+Q100
+U1,113.00
+T1,113.00
+O7.00
+CX
+^
+D6/15'21
+NDiv
+YMalayan Banking Bhd
+M0.26 sen per share x 600
+U156.00
+T156.00
+CX
+^
+D6/15'21
+NDiv
+YPublic Bank Bhd
+M0.21 sen per share x 500.00
+U105.00
+T105.00
+CX
+^
+D6/15'21
+NDiv
+YTenaga Nasional Bhd
+M0.11 sen per share x 400
+U44.00
+T44.00
+CX
+^
+D6/15'21
+NDiv
+YAxiata Group Bhd
+M0.11 sen per share x 300
+U33.00
+T33.00
+CX
+^
+D6/28'21
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D6/30'21
+NBuy
+YTenaga Nasional Bhd
+I14.84
+Q100
+U1,491.00
+T1,491.00
+O7.00
+CX
+^
+D8/10'21
+NSell
+YMalayan Banking Bhd
+I10.61
+Q300
+U3,176.00
+T3,176.00
+O7.00
+CX
+^
+D9/28'21
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D9/30'21
+NBuy
+YPublic Bank Bhd
+I6.73
+Q800
+U5,391.00
+T5,391.00
+O7.00
+CX
+^
+D12/15'21
+NDiv
+YMalayan Banking Bhd
+M0.18 sen per share x 300
+U54.00
+T54.00
+CX
+^
+D12/15'21
+NDiv
+YPublic Bank Bhd
+M0.15 sen per share x 1300.00
+U195.00
+T195.00
+CX
+^
+D12/15'21
+NDiv
+YTenaga Nasional Bhd
+M0.25 sen per share x 500
+U125.00
+T125.00
+CX
+^
+D12/15'21
+NDiv
+YAxiata Group Bhd
+M0.13 sen per share x 300
+U39.00
+T39.00
+CX
+^
+D12/15'21
+NReinvDiv
+YPublic Ittikal Fund
+I1.6473
+Q193.67
+U319.03
+T319.03
+CX
+^
+D12/28'21
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D12/30'21
+NBuy
+YMalayan Banking Bhd
+I11.57
+Q200
+U2,321.00
+T2,321.00
+O7.00
+CX
+^
+D3/ 7'22
+NShrsIn
+YTenaga Nasional Bhd
+MBonus issue 1 for 10
+Q50
+U0.00
+T0.00
+CX
+^
+D3/28'22
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D3/30'22
+NBuy
+YMalayan Banking Bhd
+I11.25
+Q100
+U1,132.00
+T1,132.00
+O7.00
+CX
+^
+D6/15'22
+NDiv
+YMalayan Banking Bhd
+M0.23 sen per share x 600
+U138.00
+T138.00
+CX
+^
+D6/15'22
+NDiv
+YPublic Bank Bhd
+M0.16 sen per share x 1300.00
+U208.00
+T208.00
+CX
+^
+D6/15'22
+NDiv
+YTenaga Nasional Bhd
+M0.1 sen per share x 550
+U55.00
+T55.00
+CX
+^
+D6/15'22
+NDiv
+YAxiata Group Bhd
+M0.23 sen per share x 300
+U69.00
+T69.00
+CX
+^
+D6/28'22
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D6/30'22
+NBuy
+YTenaga Nasional Bhd
+I18.31
+Q100
+U1,838.00
+T1,838.00
+O7.00
+CX
+^
+D9/28'22
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D9/30'22
+NBuy
+YAxiata Group Bhd
+I3.77
+Q500
+U1,892.00
+T1,892.00
+O7.00
+CX
+^
+D12/15'22
+NDiv
+YMalayan Banking Bhd
+M0.22 sen per share x 600
+U132.00
+T132.00
+CX
+^
+D12/15'22
+NDiv
+YPublic Bank Bhd
+M0.15 sen per share x 1300.00
+U195.00
+T195.00
+CX
+^
+D12/15'22
+NDiv
+YTenaga Nasional Bhd
+M0.26 sen per share x 650
+U169.00
+T169.00
+CX
+^
+D12/15'22
+NDiv
+YAxiata Group Bhd
+M0.25 sen per share x 800
+U200.00
+T200.00
+CX
+^
+D12/15'22
+NReinvDiv
+YPublic Ittikal Fund
+I1.9056
+Q170.98
+U325.82
+T325.82
+CX
+^
+D12/28'22
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D12/30'22
+NBuy
+YTenaga Nasional Bhd
+I17.96
+Q100
+U1,803.00
+T1,803.00
+O7.00
+CX
+^
+D3/28'23
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D3/30'23
+NBuy
+YMalayan Banking Bhd
+I12.38
+Q200
+U2,483.00
+T2,483.00
+O7.00
+CX
+^
+D6/15'23
+NDiv
+YMalayan Banking Bhd
+M0.26 sen per share x 800
+U208.00
+T208.00
+CX
+^
+D6/15'23
+NDiv
+YPublic Bank Bhd
+M0.28 sen per share x 1300.00
+U364.00
+T364.00
+CX
+^
+D6/15'23
+NDiv
+YTenaga Nasional Bhd
+M0.17 sen per share x 750
+U127.50
+T127.50
+CX
+^
+D6/15'23
+NDiv
+YAxiata Group Bhd
+M0.28 sen per share x 800
+U224.00
+T224.00
+CX
+^
+D6/28'23
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D6/30'23
+NBuy
+YAxiata Group Bhd
+I3.72
+Q500
+U1,867.00
+T1,867.00
+O7.00
+CX
+^
+D9/28'23
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D9/30'23
+NBuy
+YPublic Bank Bhd
+I7.65
+Q200
+U1,537.00
+T1,537.00
+O7.00
+CX
+^
+D12/15'23
+NDiv
+YMalayan Banking Bhd
+M0.18 sen per share x 800
+U144.00
+T144.00
+CX
+^
+D12/15'23
+NDiv
+YPublic Bank Bhd
+M0.29 sen per share x 1500.00
+U435.00
+T435.00
+CX
+^
+D12/15'23
+NDiv
+YTenaga Nasional Bhd
+M0.15 sen per share x 750
+U112.50
+T112.50
+CX
+^
+D12/15'23
+NDiv
+YAxiata Group Bhd
+M0.17 sen per share x 1300
+U221.00
+T221.00
+CX
+^
+D12/15'23
+NReinvDiv
+YPublic Ittikal Fund
+I1.7635
+Q188.14
+U331.78
+T331.78
+CX
+^
+D12/28'23
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D12/30'23
+NBuy
+YAxiata Group Bhd
+I3.88
+Q800
+U3,111.00
+T3,111.00
+O7.00
+CX
+^
+D3/ 5'24
+NSell
+YAxiata Group Bhd
+I4.32
+Q2100
+U9,061.11
+T9,061.11
+O10.89
+CX
+^
+D3/28'24
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D3/30'24
+NBuy
+YAxiata Group Bhd
+I4.32
+Q2400
+U10,380.44
+T10,380.44
+O12.44
+CX
+^
+D6/15'24
+NDiv
+YMalayan Banking Bhd
+M0.18 sen per share x 800
+U144.00
+T144.00
+CX
+^
+D6/15'24
+NDiv
+YPublic Bank Bhd
+M0.24 sen per share x 1500.00
+U360.00
+T360.00
+CX
+^
+D6/15'24
+NDiv
+YTenaga Nasional Bhd
+M0.09 sen per share x 750
+U67.50
+T67.50
+CX
+^
+D6/15'24
+NDiv
+YAxiata Group Bhd
+M0.29 sen per share x 2400
+U696.00
+T696.00
+CX
+^
+D6/28'24
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D6/30'24
+NBuy
+YPublic Bank Bhd
+I8.39
+Q400
+U3,363.00
+T3,363.00
+O7.00
+CX
+^
+D9/28'24
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D9/30'24
+NBuy
+YPublic Ittikal Fund
+I2.0382
+Q800.27
+U1,631.11
+T1,631.11
+CX
+^
+D12/15'24
+NDiv
+YMalayan Banking Bhd
+M0.23 sen per share x 800
+U184.00
+T184.00
+CX
+^
+D12/15'24
+NDiv
+YPublic Bank Bhd
+M0.15 sen per share x 1900.00
+U285.00
+T285.00
+CX
+^
+D12/15'24
+NDiv
+YTenaga Nasional Bhd
+M0.23 sen per share x 750
+U172.50
+T172.50
+CX
+^
+D12/15'24
+NDiv
+YAxiata Group Bhd
+M0.26 sen per share x 2400
+U624.00
+T624.00
+CX
+^
+D12/15'24
+NReinvDiv
+YPublic Ittikal Fund
+I1.9649
+Q186.46
+U366.38
+T366.38
+CX
+^
+D12/28'24
+NXIn
+PTop up Rakuten Trade
+U2,000.00
+T2,000.00
+L[CIMB Current]
+$2,000.00
+CX
+^
+D12/30'24
+NBuy
+YPublic Ittikal Fund
+I1.9649
+Q1578.73
+U3,102.05
+T3,102.05
+CX
+^
+D3/28'25
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D6/15'25
+NDiv
+YMalayan Banking Bhd
+M0.19 sen per share x 800
+U152.00
+T152.00
+CX
+^
+D6/15'25
+NDiv
+YPublic Bank Bhd
+M0.15 sen per share x 1900.00
+U285.00
+T285.00
+CX
+^
+D6/15'25
+NDiv
+YTenaga Nasional Bhd
+M0.19 sen per share x 750
+U142.50
+T142.50
+CX
+^
+D6/15'25
+NDiv
+YAxiata Group Bhd
+M0.16 sen per share x 2400
+U384.00
+T384.00
+CX
+^
+D6/28'25
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D6/30'25
+NBuy
+YTenaga Nasional Bhd
+I18.72
+Q100
+U1,879.00
+T1,879.00
+O7.00
+CX
+^
+D9/28'25
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+D9/30'25
+NBuy
+YPublic Bank Bhd
+I9.84
+Q200
+U1,975.00
+T1,975.00
+O7.00
+CX
+^
+D12/15'25
+NDiv
+YMalayan Banking Bhd
+M0.29 sen per share x 800
+U232.00
+T232.00
+CX
+^
+D12/15'25
+NDiv
+YPublic Bank Bhd
+M0.23 sen per share x 2100.00
+U483.00
+T483.00
+CX
+^
+D12/15'25
+NDiv
+YTenaga Nasional Bhd
+M0.12 sen per share x 850
+U102.00
+T102.00
+CX
+^
+D12/15'25
+NDiv
+YAxiata Group Bhd
+M0.24 sen per share x 2400
+U576.00
+T576.00
+CX
+^
+D12/15'25
+NReinvDiv
+YPublic Ittikal Fund
+I2.1254
+Q201.45
+U428.16
+T428.16
+CX
+^
+D12/28'25
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D12/30'25
+NBuy
+YTenaga Nasional Bhd
+I20.80
+Q100
+U2,087.00
+T2,087.00
+O7.00
+CX
+^
+D3/28'26
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D3/30'26
+NBuy
+YAxiata Group Bhd
+I4.59
+Q600
+U2,761.00
+T2,761.00
+O7.00
+CX
+^
+D6/15'26
+NDiv
+YMalayan Banking Bhd
+M0.29 sen per share x 800
+U232.00
+T232.00
+CX
+^
+D6/15'26
+NDiv
+YPublic Bank Bhd
+M0.1 sen per share x 2100.00
+U210.00
+T210.00
+CX
+^
+D6/15'26
+NDiv
+YTenaga Nasional Bhd
+M0.13 sen per share x 950
+U123.50
+T123.50
+CX
+^
+D6/15'26
+NDiv
+YAxiata Group Bhd
+M0.2 sen per share x 3000
+U600.00
+T600.00
+CX
+^
+D6/28'26
+NXIn
+PTop up Rakuten Trade
+U1,500.00
+T1,500.00
+L[CIMB Current]
+$1,500.00
+CX
+^
+D6/30'26
+NBuy
+YAxiata Group Bhd
+I4.34
+Q600
+U2,611.00
+T2,611.00
+O7.00
+CX
+^
+D9/28'26
+NXIn
+PTop up Rakuten Trade
+U1,000.00
+T1,000.00
+L[CIMB Current]
+$1,000.00
+CX
+^
+!Type:Prices
+"MAYBANK",8.75,"1/ 1'17"
+^
+"PBBANK",4.14,"1/ 1'17"
+^
+"TENAGA",13.00,"1/ 1'17"
+^
+"AXIATA",4.70,"1/ 1'17"
+^
+"PITTIKAL",0.9750,"1/ 1'17"
+^
+"MAYBANK",8.93,"2/ 1'17"
+^
+"PBBANK",4.31,"2/ 1'17"
+^
+"TENAGA",12.58,"2/ 1'17"
+^
+"AXIATA",4.69,"2/ 1'17"
+^
+"PITTIKAL",0.9386,"2/ 1'17"
+^
+"MAYBANK",8.75,"3/ 1'17"
+^
+"PBBANK",4.33,"3/ 1'17"
+^
+"TENAGA",12.11,"3/ 1'17"
+^
+"AXIATA",4.59,"3/ 1'17"
+^
+"PITTIKAL",0.9560,"3/ 1'17"
+^
+"MAYBANK",8.73,"4/ 1'17"
+^
+"PBBANK",4.33,"4/ 1'17"
+^
+"TENAGA",11.93,"4/ 1'17"
+^
+"AXIATA",4.77,"4/ 1'17"
+^
+"PITTIKAL",0.9830,"4/ 1'17"
+^
+"MAYBANK",8.51,"5/ 1'17"
+^
+"PBBANK",4.32,"5/ 1'17"
+^
+"TENAGA",11.75,"5/ 1'17"
+^
+"AXIATA",4.67,"5/ 1'17"
+^
+"PITTIKAL",1.0112,"5/ 1'17"
+^
+"MAYBANK",8.25,"6/ 1'17"
+^
+"PBBANK",4.29,"6/ 1'17"
+^
+"TENAGA",11.66,"6/ 1'17"
+^
+"AXIATA",4.63,"6/ 1'17"
+^
+"PITTIKAL",0.9948,"6/ 1'17"
+^
+"MAYBANK",8.46,"7/ 1'17"
+^
+"PBBANK",4.33,"7/ 1'17"
+^
+"TENAGA",12.21,"7/ 1'17"
+^
+"AXIATA",4.60,"7/ 1'17"
+^
+"PITTIKAL",1.0044,"7/ 1'17"
+^
+"MAYBANK",8.75,"8/ 1'17"
+^
+"PBBANK",4.40,"8/ 1'17"
+^
+"TENAGA",12.67,"8/ 1'17"
+^
+"AXIATA",4.66,"8/ 1'17"
+^
+"PITTIKAL",1.0279,"8/ 1'17"
+^
+"MAYBANK",8.44,"9/ 1'17"
+^
+"PBBANK",4.31,"9/ 1'17"
+^
+"TENAGA",12.49,"9/ 1'17"
+^
+"AXIATA",4.51,"9/ 1'17"
+^
+"PITTIKAL",1.0083,"9/ 1'17"
+^
+"MAYBANK",8.39,"10/ 1'17"
+^
+"PBBANK",4.31,"10/ 1'17"
+^
+"TENAGA",12.93,"10/ 1'17"
+^
+"AXIATA",4.40,"10/ 1'17"
+^
+"PITTIKAL",1.0002,"10/ 1'17"
+^
+"MAYBANK",8.56,"11/ 1'17"
+^
+"PBBANK",4.41,"11/ 1'17"
+^
+"TENAGA",13.21,"11/ 1'17"
+^
+"AXIATA",4.25,"11/ 1'17"
+^
+"PITTIKAL",1.0174,"11/ 1'17"
+^
+"MAYBANK",8.63,"12/ 1'17"
+^
+"PBBANK",4.33,"12/ 1'17"
+^
+"TENAGA",13.23,"12/ 1'17"
+^
+"AXIATA",4.18,"12/ 1'17"
+^
+"PITTIKAL",1.0614,"12/ 1'17"
+^
+"MAYBANK",8.82,"1/ 1'18"
+^
+"PBBANK",4.49,"1/ 1'18"
+^
+"TENAGA",13.62,"1/ 1'18"
+^
+"AXIATA",4.10,"1/ 1'18"
+^
+"PITTIKAL",1.0220,"1/ 1'18"
+^
+"MAYBANK",8.72,"2/ 1'18"
+^
+"PBBANK",4.42,"2/ 1'18"
+^
+"TENAGA",13.33,"2/ 1'18"
+^
+"AXIATA",4.28,"2/ 1'18"
+^
+"PITTIKAL",1.0617,"2/ 1'18"
+^
+"MAYBANK",8.62,"3/ 1'18"
+^
+"PBBANK",4.50,"3/ 1'18"
+^
+"TENAGA",13.27,"3/ 1'18"
+^
+"AXIATA",4.46,"3/ 1'18"
+^
+"PITTIKAL",1.0631,"3/ 1'18"
+^
+"MAYBANK",8.38,"4/ 1'18"
+^
+"PBBANK",4.62,"4/ 1'18"
+^
+"TENAGA",13.38,"4/ 1'18"
+^
+"AXIATA",4.58,"4/ 1'18"
+^
+"PITTIKAL",1.0616,"4/ 1'18"
+^
+"MAYBANK",8.48,"5/ 1'18"
+^
+"PBBANK",4.59,"5/ 1'18"
+^
+"TENAGA",14.05,"5/ 1'18"
+^
+"AXIATA",4.45,"5/ 1'18"
+^
+"PITTIKAL",1.0663,"5/ 1'18"
+^
+"MAYBANK",8.72,"6/ 1'18"
+^
+"PBBANK",4.76,"6/ 1'18"
+^
+"TENAGA",13.68,"6/ 1'18"
+^
+"AXIATA",4.34,"6/ 1'18"
+^
+"PITTIKAL",1.0890,"6/ 1'18"
+^
+"MAYBANK",9.15,"7/ 1'18"
+^
+"PBBANK",4.80,"7/ 1'18"
+^
+"TENAGA",14.33,"7/ 1'18"
+^
+"AXIATA",4.50,"7/ 1'18"
+^
+"PITTIKAL",1.0466,"7/ 1'18"
+^
+"MAYBANK",9.38,"8/ 1'18"
+^
+"PBBANK",4.90,"8/ 1'18"
+^
+"TENAGA",14.45,"8/ 1'18"
+^
+"AXIATA",4.43,"8/ 1'18"
+^
+"PITTIKAL",1.0651,"8/ 1'18"
+^
+"MAYBANK",9.10,"9/ 1'18"
+^
+"PBBANK",4.90,"9/ 1'18"
+^
+"TENAGA",14.46,"9/ 1'18"
+^
+"AXIATA",4.63,"9/ 1'18"
+^
+"PITTIKAL",1.1065,"9/ 1'18"
+^
+"MAYBANK",9.53,"10/ 1'18"
+^
+"PBBANK",5.04,"10/ 1'18"
+^
+"TENAGA",14.54,"10/ 1'18"
+^
+"AXIATA",4.49,"10/ 1'18"
+^
+"PITTIKAL",1.1245,"10/ 1'18"
+^
+"MAYBANK",9.87,"11/ 1'18"
+^
+"PBBANK",5.07,"11/ 1'18"
+^
+"TENAGA",14.22,"11/ 1'18"
+^
+"AXIATA",4.46,"11/ 1'18"
+^
+"PITTIKAL",1.0959,"11/ 1'18"
+^
+"MAYBANK",10.32,"12/ 1'18"
+^
+"PBBANK",5.29,"12/ 1'18"
+^
+"TENAGA",14.83,"12/ 1'18"
+^
+"AXIATA",4.52,"12/ 1'18"
+^
+"PITTIKAL",1.1003,"12/ 1'18"
+^
+"MAYBANK",10.13,"1/ 1'19"
+^
+"PBBANK",5.19,"1/ 1'19"
+^
+"TENAGA",14.99,"1/ 1'19"
+^
+"AXIATA",4.37,"1/ 1'19"
+^
+"PITTIKAL",1.1288,"1/ 1'19"
+^
+"MAYBANK",10.47,"2/ 1'19"
+^
+"PBBANK",5.44,"2/ 1'19"
+^
+"TENAGA",15.11,"2/ 1'19"
+^
+"AXIATA",4.24,"2/ 1'19"
+^
+"PITTIKAL",1.1507,"2/ 1'19"
+^
+"MAYBANK",10.94,"3/ 1'19"
+^
+"PBBANK",5.30,"3/ 1'19"
+^
+"TENAGA",15.22,"3/ 1'19"
+^
+"AXIATA",4.30,"3/ 1'19"
+^
+"PITTIKAL",1.2045,"3/ 1'19"
+^
+"MAYBANK",11.25,"4/ 1'19"
+^
+"PBBANK",5.42,"4/ 1'19"
+^
+"TENAGA",15.59,"4/ 1'19"
+^
+"AXIATA",4.28,"4/ 1'19"
+^
+"PITTIKAL",1.2291,"4/ 1'19"
+^
+"MAYBANK",11.18,"5/ 1'19"
+^
+"PBBANK",5.64,"5/ 1'19"
+^
+"TENAGA",15.60,"5/ 1'19"
+^
+"AXIATA",4.20,"5/ 1'19"
+^
+"PITTIKAL",1.1870,"5/ 1'19"
+^
+"MAYBANK",10.75,"6/ 1'19"
+^
+"PBBANK",5.70,"6/ 1'19"
+^
+"TENAGA",15.80,"6/ 1'19"
+^
+"AXIATA",4.03,"6/ 1'19"
+^
+"PITTIKAL",1.2151,"6/ 1'19"
+^
+"MAYBANK",10.39,"7/ 1'19"
+^
+"PBBANK",5.59,"7/ 1'19"
+^
+"TENAGA",16.12,"7/ 1'19"
+^
+"AXIATA",3.95,"7/ 1'19"
+^
+"PITTIKAL",1.1810,"7/ 1'19"
+^
+"MAYBANK",10.85,"8/ 1'19"
+^
+"PBBANK",5.65,"8/ 1'19"
+^
+"TENAGA",16.16,"8/ 1'19"
+^
+"AXIATA",4.07,"8/ 1'19"
+^
+"PITTIKAL",1.2196,"8/ 1'19"
+^
+"MAYBANK",10.60,"9/ 1'19"
+^
+"PBBANK",5.47,"9/ 1'19"
+^
+"TENAGA",16.14,"9/ 1'19"
+^
+"AXIATA",4.06,"9/ 1'19"
+^
+"PITTIKAL",1.2221,"9/ 1'19"
+^
+"MAYBANK",10.82,"10/ 1'19"
+^
+"PBBANK",5.74,"10/ 1'19"
+^
+"TENAGA",15.64,"10/ 1'19"
+^
+"AXIATA",4.04,"10/ 1'19"
+^
+"PITTIKAL",1.2105,"10/ 1'19"
+^
+"MAYBANK",11.23,"11/ 1'19"
+^
+"PBBANK",5.64,"11/ 1'19"
+^
+"TENAGA",15.28,"11/ 1'19"
+^
+"AXIATA",4.04,"11/ 1'19"
+^
+"PITTIKAL",1.2080,"11/ 1'19"
+^
+"MAYBANK",11.06,"12/ 1'19"
+^
+"PBBANK",5.54,"12/ 1'19"
+^
+"TENAGA",15.94,"12/ 1'19"
+^
+"AXIATA",4.04,"12/ 1'19"
+^
+"PITTIKAL",1.2533,"12/ 1'19"
+^
+"MAYBANK",11.58,"1/ 1'20"
+^
+"PBBANK",5.78,"1/ 1'20"
+^
+"TENAGA",16.52,"1/ 1'20"
+^
+"AXIATA",3.94,"1/ 1'20"
+^
+"PITTIKAL",1.2579,"1/ 1'20"
+^
+"MAYBANK",11.34,"2/ 1'20"
+^
+"PBBANK",5.76,"2/ 1'20"
+^
+"TENAGA",15.95,"2/ 1'20"
+^
+"AXIATA",3.92,"2/ 1'20"
+^
+"PITTIKAL",1.3191,"2/ 1'20"
+^
+"MAYBANK",11.16,"3/ 1'20"
+^
+"PBBANK",5.94,"3/ 1'20"
+^
+"TENAGA",15.97,"3/ 1'20"
+^
+"AXIATA",3.91,"3/ 1'20"
+^
+"PITTIKAL",1.3800,"3/ 1'20"
+^
+"MAYBANK",11.38,"4/ 1'20"
+^
+"PBBANK",5.96,"4/ 1'20"
+^
+"TENAGA",15.60,"4/ 1'20"
+^
+"AXIATA",3.83,"4/ 1'20"
+^
+"PITTIKAL",1.3321,"4/ 1'20"
+^
+"MAYBANK",11.68,"5/ 1'20"
+^
+"PBBANK",5.75,"5/ 1'20"
+^
+"TENAGA",15.42,"5/ 1'20"
+^
+"AXIATA",3.69,"5/ 1'20"
+^
+"PITTIKAL",1.3360,"5/ 1'20"
+^
+"MAYBANK",12.18,"6/ 1'20"
+^
+"PBBANK",5.79,"6/ 1'20"
+^
+"TENAGA",14.88,"6/ 1'20"
+^
+"AXIATA",3.71,"6/ 1'20"
+^
+"PITTIKAL",1.3849,"6/ 1'20"
+^
+"MAYBANK",11.82,"7/ 1'20"
+^
+"PBBANK",6.02,"7/ 1'20"
+^
+"TENAGA",14.61,"7/ 1'20"
+^
+"AXIATA",3.76,"7/ 1'20"
+^
+"PITTIKAL",1.4067,"7/ 1'20"
+^
+"MAYBANK",11.79,"8/ 1'20"
+^
+"PBBANK",6.10,"8/ 1'20"
+^
+"TENAGA",14.71,"8/ 1'20"
+^
+"AXIATA",3.93,"8/ 1'20"
+^
+"PITTIKAL",1.3763,"8/ 1'20"
+^
+"MAYBANK",12.08,"9/ 1'20"
+^
+"PBBANK",5.99,"9/ 1'20"
+^
+"TENAGA",14.65,"9/ 1'20"
+^
+"AXIATA",4.01,"9/ 1'20"
+^
+"PITTIKAL",1.3584,"9/ 1'20"
+^
+"MAYBANK",12.61,"10/ 1'20"
+^
+"PBBANK",6.25,"10/ 1'20"
+^
+"TENAGA",14.08,"10/ 1'20"
+^
+"AXIATA",4.07,"10/ 1'20"
+^
+"PITTIKAL",1.3729,"10/ 1'20"
+^
+"MAYBANK",12.22,"11/ 1'20"
+^
+"PBBANK",6.30,"11/ 1'20"
+^
+"TENAGA",14.16,"11/ 1'20"
+^
+"AXIATA",3.96,"11/ 1'20"
+^
+"PITTIKAL",1.3611,"11/ 1'20"
+^
+"MAYBANK",11.81,"12/ 1'20"
+^
+"PBBANK",6.19,"12/ 1'20"
+^
+"TENAGA",13.96,"12/ 1'20"
+^
+"AXIATA",3.96,"12/ 1'20"
+^
+"PITTIKAL",1.3732,"12/ 1'20"
+^
+"MAYBANK",11.66,"1/ 1'21"
+^
+"PBBANK",6.31,"1/ 1'21"
+^
+"TENAGA",14.58,"1/ 1'21"
+^
+"AXIATA",3.85,"1/ 1'21"
+^
+"PITTIKAL",1.3325,"1/ 1'21"
+^
+"MAYBANK",11.31,"2/ 1'21"
+^
+"PBBANK",6.37,"2/ 1'21"
+^
+"TENAGA",14.35,"2/ 1'21"
+^
+"AXIATA",3.91,"2/ 1'21"
+^
+"PITTIKAL",1.3653,"2/ 1'21"
+^
+"MAYBANK",11.06,"3/ 1'21"
+^
+"PBBANK",6.48,"3/ 1'21"
+^
+"TENAGA",14.12,"3/ 1'21"
+^
+"AXIATA",3.93,"3/ 1'21"
+^
+"PITTIKAL",1.4219,"3/ 1'21"
+^
+"MAYBANK",10.71,"4/ 1'21"
+^
+"PBBANK",6.47,"4/ 1'21"
+^
+"TENAGA",13.91,"4/ 1'21"
+^
+"AXIATA",3.77,"4/ 1'21"
+^
+"PITTIKAL",1.4637,"4/ 1'21"
+^
+"MAYBANK",10.90,"5/ 1'21"
+^
+"PBBANK",6.36,"5/ 1'21"
+^
+"TENAGA",14.28,"5/ 1'21"
+^
+"AXIATA",3.81,"5/ 1'21"
+^
+"PITTIKAL",1.4615,"5/ 1'21"
+^
+"MAYBANK",10.47,"6/ 1'21"
+^
+"PBBANK",6.15,"6/ 1'21"
+^
+"TENAGA",14.84,"6/ 1'21"
+^
+"AXIATA",3.97,"6/ 1'21"
+^
+"PITTIKAL",1.4748,"6/ 1'21"
+^
+"MAYBANK",10.39,"7/ 1'21"
+^
+"PBBANK",6.42,"7/ 1'21"
+^
+"TENAGA",15.54,"7/ 1'21"
+^
+"AXIATA",3.83,"7/ 1'21"
+^
+"PITTIKAL",1.4633,"7/ 1'21"
+^
+"MAYBANK",10.61,"8/ 1'21"
+^
+"PBBANK",6.55,"8/ 1'21"
+^
+"TENAGA",15.41,"8/ 1'21"
+^
+"AXIATA",3.87,"8/ 1'21"
+^
+"PITTIKAL",1.5200,"8/ 1'21"
+^
+"MAYBANK",11.12,"9/ 1'21"
+^
+"PBBANK",6.73,"9/ 1'21"
+^
+"TENAGA",16.08,"9/ 1'21"
+^
+"AXIATA",3.80,"9/ 1'21"
+^
+"PITTIKAL",1.4814,"9/ 1'21"
+^
+"MAYBANK",11.56,"10/ 1'21"
+^
+"PBBANK",6.48,"10/ 1'21"
+^
+"TENAGA",16.50,"10/ 1'21"
+^
+"AXIATA",3.76,"10/ 1'21"
+^
+"PITTIKAL",1.5462,"10/ 1'21"
+^
+"MAYBANK",11.93,"11/ 1'21"
+^
+"PBBANK",6.72,"11/ 1'21"
+^
+"TENAGA",17.04,"11/ 1'21"
+^
+"AXIATA",3.70,"11/ 1'21"
+^
+"PITTIKAL",1.5939,"11/ 1'21"
+^
+"MAYBANK",11.57,"12/ 1'21"
+^
+"PBBANK",6.98,"12/ 1'21"
+^
+"TENAGA",17.68,"12/ 1'21"
+^
+"AXIATA",3.63,"12/ 1'21"
+^
+"PITTIKAL",1.6473,"12/ 1'21"
+^
+"MAYBANK",11.79,"1/ 1'22"
+^
+"PBBANK",6.95,"1/ 1'22"
+^
+"TENAGA",17.42,"1/ 1'22"
+^
+"AXIATA",3.51,"1/ 1'22"
+^
+"PITTIKAL",1.6961,"1/ 1'22"
+^
+"MAYBANK",11.69,"2/ 1'22"
+^
+"PBBANK",6.99,"2/ 1'22"
+^
+"TENAGA",17.79,"2/ 1'22"
+^
+"AXIATA",3.64,"2/ 1'22"
+^
+"PITTIKAL",1.6788,"2/ 1'22"
+^
+"MAYBANK",11.25,"3/ 1'22"
+^
+"PBBANK",7.26,"3/ 1'22"
+^
+"TENAGA",17.50,"3/ 1'22"
+^
+"AXIATA",3.68,"3/ 1'22"
+^
+"PITTIKAL",1.7603,"3/ 1'22"
+^
+"MAYBANK",10.91,"4/ 1'22"
+^
+"PBBANK",7.25,"4/ 1'22"
+^
+"TENAGA",17.95,"4/ 1'22"
+^
+"AXIATA",3.64,"4/ 1'22"
+^
+"PITTIKAL",1.7859,"4/ 1'22"
+^
+"MAYBANK",10.98,"5/ 1'22"
+^
+"PBBANK",7.21,"5/ 1'22"
+^
+"TENAGA",18.16,"5/ 1'22"
+^
+"AXIATA",3.58,"5/ 1'22"
+^
+"PITTIKAL",1.8284,"5/ 1'22"
+^
+"MAYBANK",10.54,"6/ 1'22"
+^
+"PBBANK",7.52,"6/ 1'22"
+^
+"TENAGA",18.31,"6/ 1'22"
+^
+"AXIATA",3.67,"6/ 1'22"
+^
+"PITTIKAL",1.8774,"6/ 1'22"
+^
+"MAYBANK",10.71,"7/ 1'22"
+^
+"PBBANK",7.67,"7/ 1'22"
+^
+"TENAGA",17.78,"7/ 1'22"
+^
+"AXIATA",3.82,"7/ 1'22"
+^
+"PITTIKAL",1.8880,"7/ 1'22"
+^
+"MAYBANK",10.92,"8/ 1'22"
+^
+"PBBANK",7.59,"8/ 1'22"
+^
+"TENAGA",18.18,"8/ 1'22"
+^
+"AXIATA",3.86,"8/ 1'22"
+^
+"PITTIKAL",1.8451,"8/ 1'22"
+^
+"MAYBANK",11.14,"9/ 1'22"
+^
+"PBBANK",7.55,"9/ 1'22"
+^
+"TENAGA",18.68,"9/ 1'22"
+^
+"AXIATA",3.77,"9/ 1'22"
+^
+"PITTIKAL",1.8658,"9/ 1'22"
+^
+"MAYBANK",11.24,"10/ 1'22"
+^
+"PBBANK",7.25,"10/ 1'22"
+^
+"TENAGA",18.42,"10/ 1'22"
+^
+"AXIATA",3.77,"10/ 1'22"
+^
+"PITTIKAL",1.8886,"10/ 1'22"
+^
+"MAYBANK",11.45,"11/ 1'22"
+^
+"PBBANK",7.26,"11/ 1'22"
+^
+"TENAGA",18.42,"11/ 1'22"
+^
+"AXIATA",3.69,"11/ 1'22"
+^
+"PITTIKAL",1.8935,"11/ 1'22"
+^
+"MAYBANK",11.92,"12/ 1'22"
+^
+"PBBANK",7.49,"12/ 1'22"
+^
+"TENAGA",17.96,"12/ 1'22"
+^
+"AXIATA",3.57,"12/ 1'22"
+^
+"PITTIKAL",1.9056,"12/ 1'22"
+^
+"MAYBANK",11.68,"1/ 1'23"
+^
+"PBBANK",7.32,"1/ 1'23"
+^
+"TENAGA",17.28,"1/ 1'23"
+^
+"AXIATA",3.51,"1/ 1'23"
+^
+"PITTIKAL",1.9109,"1/ 1'23"
+^
+"MAYBANK",12.11,"2/ 1'23"
+^
+"PBBANK",7.08,"2/ 1'23"
+^
+"TENAGA",17.23,"2/ 1'23"
+^
+"AXIATA",3.57,"2/ 1'23"
+^
+"PITTIKAL",1.8679,"2/ 1'23"
+^
+"MAYBANK",12.38,"3/ 1'23"
+^
+"PBBANK",7.11,"3/ 1'23"
+^
+"TENAGA",16.92,"3/ 1'23"
+^
+"AXIATA",3.64,"3/ 1'23"
+^
+"PITTIKAL",1.7941,"3/ 1'23"
+^
+"MAYBANK",12.75,"4/ 1'23"
+^
+"PBBANK",6.97,"4/ 1'23"
+^
+"TENAGA",17.47,"4/ 1'23"
+^
+"AXIATA",3.72,"4/ 1'23"
+^
+"PITTIKAL",1.7973,"4/ 1'23"
+^
+"MAYBANK",12.88,"5/ 1'23"
+^
+"PBBANK",7.27,"5/ 1'23"
+^
+"TENAGA",16.96,"5/ 1'23"
+^
+"AXIATA",3.62,"5/ 1'23"
+^
+"PITTIKAL",1.8006,"5/ 1'23"
+^
+"MAYBANK",12.98,"6/ 1'23"
+^
+"PBBANK",7.34,"6/ 1'23"
+^
+"TENAGA",16.77,"6/ 1'23"
+^
+"AXIATA",3.72,"6/ 1'23"
+^
+"PITTIKAL",1.8003,"6/ 1'23"
+^
+"MAYBANK",13.51,"7/ 1'23"
+^
+"PBBANK",7.54,"7/ 1'23"
+^
+"TENAGA",16.82,"7/ 1'23"
+^
+"AXIATA",3.66,"7/ 1'23"
+^
+"PITTIKAL",1.7683,"7/ 1'23"
+^
+"MAYBANK",13.74,"8/ 1'23"
+^
+"PBBANK",7.76,"8/ 1'23"
+^
+"TENAGA",16.94,"8/ 1'23"
+^
+"AXIATA",3.72,"8/ 1'23"
+^
+"PITTIKAL",1.7413,"8/ 1'23"
+^
+"MAYBANK",13.29,"9/ 1'23"
+^
+"PBBANK",7.65,"9/ 1'23"
+^
+"TENAGA",16.68,"9/ 1'23"
+^
+"AXIATA",3.68,"9/ 1'23"
+^
+"PITTIKAL",1.7563,"9/ 1'23"
+^
+"MAYBANK",12.94,"10/ 1'23"
+^
+"PBBANK",7.61,"10/ 1'23"
+^
+"TENAGA",16.24,"10/ 1'23"
+^
+"AXIATA",3.60,"10/ 1'23"
+^
+"PITTIKAL",1.7516,"10/ 1'23"
+^
+"MAYBANK",12.81,"11/ 1'23"
+^
+"PBBANK",7.62,"11/ 1'23"
+^
+"TENAGA",15.68,"11/ 1'23"
+^
+"AXIATA",3.73,"11/ 1'23"
+^
+"PITTIKAL",1.7429,"11/ 1'23"
+^
+"MAYBANK",13.19,"12/ 1'23"
+^
+"PBBANK",7.96,"12/ 1'23"
+^
+"TENAGA",15.08,"12/ 1'23"
+^
+"AXIATA",3.88,"12/ 1'23"
+^
+"PITTIKAL",1.7635,"12/ 1'23"
+^
+"MAYBANK",13.30,"1/ 1'24"
+^
+"PBBANK",8.17,"1/ 1'24"
+^
+"TENAGA",15.56,"1/ 1'24"
+^
+"AXIATA",4.04,"1/ 1'24"
+^
+"PITTIKAL",1.7704,"1/ 1'24"
+^
+"MAYBANK",13.09,"2/ 1'24"
+^
+"PBBANK",8.20,"2/ 1'24"
+^
+"TENAGA",15.48,"2/ 1'24"
+^
+"AXIATA",4.12,"2/ 1'24"
+^
+"PITTIKAL",1.8268,"2/ 1'24"
+^
+"MAYBANK",13.42,"3/ 1'24"
+^
+"PBBANK",8.49,"3/ 1'24"
+^
+"TENAGA",16.14,"3/ 1'24"
+^
+"AXIATA",4.32,"3/ 1'24"
+^
+"PITTIKAL",1.8415,"3/ 1'24"
+^
+"MAYBANK",13.60,"4/ 1'24"
+^
+"PBBANK",8.66,"4/ 1'24"
+^
+"TENAGA",15.62,"4/ 1'24"
+^
+"AXIATA",4.31,"4/ 1'24"
+^
+"PITTIKAL",1.9115,"4/ 1'24"
+^
+"MAYBANK",13.28,"5/ 1'24"
+^
+"PBBANK",8.52,"5/ 1'24"
+^
+"TENAGA",15.46,"5/ 1'24"
+^
+"AXIATA",4.31,"5/ 1'24"
+^
+"PITTIKAL",1.8931,"5/ 1'24"
+^
+"MAYBANK",13.80,"6/ 1'24"
+^
+"PBBANK",8.39,"6/ 1'24"
+^
+"TENAGA",16.17,"6/ 1'24"
+^
+"AXIATA",4.30,"6/ 1'24"
+^
+"PITTIKAL",1.9596,"6/ 1'24"
+^
+"MAYBANK",14.06,"7/ 1'24"
+^
+"PBBANK",8.64,"7/ 1'24"
+^
+"TENAGA",16.47,"7/ 1'24"
+^
+"AXIATA",4.42,"7/ 1'24"
+^
+"PITTIKAL",2.0487,"7/ 1'24"
+^
+"MAYBANK",13.75,"8/ 1'24"
+^
+"PBBANK",8.31,"8/ 1'24"
+^
+"TENAGA",16.04,"8/ 1'24"
+^
+"AXIATA",4.29,"8/ 1'24"
+^
+"PITTIKAL",2.0902,"8/ 1'24"
+^
+"MAYBANK",13.90,"9/ 1'24"
+^
+"PBBANK",8.14,"9/ 1'24"
+^
+"TENAGA",16.41,"9/ 1'24"
+^
+"AXIATA",4.41,"9/ 1'24"
+^
+"PITTIKAL",2.0382,"9/ 1'24"
+^
+"MAYBANK",14.55,"10/ 1'24"
+^
+"PBBANK",8.34,"10/ 1'24"
+^
+"TENAGA",16.90,"10/ 1'24"
+^
+"AXIATA",4.30,"10/ 1'24"
+^
+"PITTIKAL",2.0137,"10/ 1'24"
+^
+"MAYBANK",14.73,"11/ 1'24"
+^
+"PBBANK",8.70,"11/ 1'24"
+^
+"TENAGA",17.10,"11/ 1'24"
+^
+"AXIATA",4.48,"11/ 1'24"
+^
+"PITTIKAL",2.0012,"11/ 1'24"
+^
+"MAYBANK",15.39,"12/ 1'24"
+^
+"PBBANK",8.51,"12/ 1'24"
+^
+"TENAGA",17.33,"12/ 1'24"
+^
+"AXIATA",4.64,"12/ 1'24"
+^
+"PITTIKAL",1.9649,"12/ 1'24"
+^
+"MAYBANK",15.86,"1/ 1'25"
+^
+"PBBANK",8.44,"1/ 1'25"
+^
+"TENAGA",17.30,"1/ 1'25"
+^
+"AXIATA",4.61,"1/ 1'25"
+^
+"PITTIKAL",1.9758,"1/ 1'25"
+^
+"MAYBANK",15.71,"2/ 1'25"
+^
+"PBBANK",8.75,"2/ 1'25"
+^
+"TENAGA",17.89,"2/ 1'25"
+^
+"AXIATA",4.47,"2/ 1'25"
+^
+"PITTIKAL",2.0676,"2/ 1'25"
+^
+"MAYBANK",15.98,"3/ 1'25"
+^
+"PBBANK",9.05,"3/ 1'25"
+^
+"TENAGA",18.31,"3/ 1'25"
+^
+"AXIATA",4.47,"3/ 1'25"
+^
+"PITTIKAL",2.1214,"3/ 1'25"
+^
+"MAYBANK",16.23,"4/ 1'25"
+^
+"PBBANK",9.44,"4/ 1'25"
+^
+"TENAGA",18.85,"4/ 1'25"
+^
+"AXIATA",4.48,"4/ 1'25"
+^
+"PITTIKAL",2.1942,"4/ 1'25"
+^
+"MAYBANK",16.45,"5/ 1'25"
+^
+"PBBANK",9.34,"5/ 1'25"
+^
+"TENAGA",18.51,"5/ 1'25"
+^
+"AXIATA",4.68,"5/ 1'25"
+^
+"PITTIKAL",2.1615,"5/ 1'25"
+^
+"MAYBANK",16.46,"6/ 1'25"
+^
+"PBBANK",9.60,"6/ 1'25"
+^
+"TENAGA",18.72,"6/ 1'25"
+^
+"AXIATA",4.77,"6/ 1'25"
+^
+"PITTIKAL",2.1405,"6/ 1'25"
+^
+"MAYBANK",16.31,"7/ 1'25"
+^
+"PBBANK",9.98,"7/ 1'25"
+^
+"TENAGA",19.15,"7/ 1'25"
+^
+"AXIATA",4.70,"7/ 1'25"
+^
+"PITTIKAL",2.0568,"7/ 1'25"
+^
+"MAYBANK",17.05,"8/ 1'25"
+^
+"PBBANK",9.66,"8/ 1'25"
+^
+"TENAGA",19.63,"8/ 1'25"
+^
+"AXIATA",4.72,"8/ 1'25"
+^
+"PITTIKAL",2.1149,"8/ 1'25"
+^
+"MAYBANK",17.43,"9/ 1'25"
+^
+"PBBANK",9.84,"9/ 1'25"
+^
+"TENAGA",19.71,"9/ 1'25"
+^
+"AXIATA",4.87,"9/ 1'25"
+^
+"PITTIKAL",2.0480,"9/ 1'25"
+^
+"MAYBANK",17.37,"10/ 1'25"
+^
+"PBBANK",9.66,"10/ 1'25"
+^
+"TENAGA",20.10,"10/ 1'25"
+^
+"AXIATA",4.84,"10/ 1'25"
+^
+"PITTIKAL",2.0681,"10/ 1'25"
+^
+"MAYBANK",17.21,"11/ 1'25"
+^
+"PBBANK",10.14,"11/ 1'25"
+^
+"TENAGA",20.29,"11/ 1'25"
+^
+"AXIATA",4.80,"11/ 1'25"
+^
+"PITTIKAL",2.0698,"11/ 1'25"
+^
+"MAYBANK",17.00,"12/ 1'25"
+^
+"PBBANK",9.94,"12/ 1'25"
+^
+"TENAGA",20.80,"12/ 1'25"
+^
+"AXIATA",4.74,"12/ 1'25"
+^
+"PITTIKAL",2.1254,"12/ 1'25"
+^
+"MAYBANK",17.43,"1/ 1'26"
+^
+"PBBANK",10.42,"1/ 1'26"
+^
+"TENAGA",20.95,"1/ 1'26"
+^
+"AXIATA",4.67,"1/ 1'26"
+^
+"PITTIKAL",2.0596,"1/ 1'26"
+^
+"MAYBANK",17.04,"2/ 1'26"
+^
+"PBBANK",10.22,"2/ 1'26"
+^
+"TENAGA",20.45,"2/ 1'26"
+^
+"AXIATA",4.49,"2/ 1'26"
+^
+"PITTIKAL",2.0762,"2/ 1'26"
+^
+"MAYBANK",16.78,"3/ 1'26"
+^
+"PBBANK",10.71,"3/ 1'26"
+^
+"TENAGA",20.65,"3/ 1'26"
+^
+"AXIATA",4.59,"3/ 1'26"
+^
+"PITTIKAL",2.0167,"3/ 1'26"
+^
+"MAYBANK",16.26,"4/ 1'26"
+^
+"PBBANK",10.29,"4/ 1'26"
+^
+"TENAGA",20.35,"4/ 1'26"
+^
+"AXIATA",4.60,"4/ 1'26"
+^
+"PITTIKAL",1.9979,"4/ 1'26"
+^
+"MAYBANK",17.02,"5/ 1'26"
+^
+"PBBANK",10.11,"5/ 1'26"
+^
+"TENAGA",21.11,"5/ 1'26"
+^
+"AXIATA",4.46,"5/ 1'26"
+^
+"PITTIKAL",1.9297,"5/ 1'26"
+^
+"MAYBANK",17.09,"6/ 1'26"
+^
+"PBBANK",10.23,"6/ 1'26"
+^
+"TENAGA",21.57,"6/ 1'26"
+^
+"AXIATA",4.34,"6/ 1'26"
+^
+"PITTIKAL",1.9934,"6/ 1'26"
+^
+"MAYBANK",17.34,"7/ 1'26"
+^
+"PBBANK",10.55,"7/ 1'26"
+^
+"TENAGA",21.15,"7/ 1'26"
+^
+"AXIATA",4.37,"7/ 1'26"
+^
+"PITTIKAL",1.9945,"7/ 1'26"
+^
+"MAYBANK",17.34,"8/ 1'26"
+^
+"PBBANK",10.94,"8/ 1'26"
+^
+"TENAGA",22.19,"8/ 1'26"
+^
+"AXIATA",4.32,"8/ 1'26"
+^
+"PITTIKAL",2.0262,"8/ 1'26"
+^
+"MAYBANK",17.60,"9/ 1'26"
+^
+"PBBANK",11.23,"9/ 1'26"
+^
+"TENAGA",23.19,"9/ 1'26"
+^
+"AXIATA",4.23,"9/ 1'26"
+^
+"PITTIKAL",1.9836,"9/ 1'26"
+^
+"MAYBANK",17.14,"10/ 1'26"
+^
+"PBBANK",10.96,"10/ 1'26"
+^
+"TENAGA",22.42,"10/ 1'26"
+^
+"AXIATA",4.06,"10/ 1'26"
+^
+"PITTIKAL",1.9847,"10/ 1'26"
+^
+"MAYBANK",17.37,"11/ 1'26"
+^
+"PBBANK",10.81,"11/ 1'26"
+^
+"TENAGA",21.99,"11/ 1'26"
+^
+"AXIATA",4.16,"11/ 1'26"
+^
+"PITTIKAL",2.0309,"11/ 1'26"
 ^

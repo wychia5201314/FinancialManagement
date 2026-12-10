@@ -10,6 +10,7 @@ import { CategoriesPage } from "./pages/CategoriesPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ImportPage } from "./pages/ImportPage";
 import { ImportReviewPage } from "./pages/ImportReviewPage";
+import { InvestmentsPage } from "./pages/InvestmentsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { PayeesPage } from "./pages/PayeesPage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -45,6 +46,7 @@ export function App() {
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="payees" element={<PayeesPage />} />
         <Route path="budget" element={<BudgetPage />} />
+        <Route path="investments" element={<InvestmentsPage />} />
         <Route path="import" element={<ImportPage />} />
         <Route path="import/:batchId" element={<ImportReviewPage />} />
         <Route path="rules" element={<RulesPage />} />
