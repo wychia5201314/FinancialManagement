@@ -30,6 +30,11 @@ class Settings(BaseSettings):
 
     totp_issuer: str = "FinancialManagement"
 
+    # Shown in Settings; set by deploy/update.sh to the git commit.
+    app_version: str = "dev"
+    # Written by the backup container after each backup (mounted read-only in production).
+    backup_status_file: str = "/backups/status.json"
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -12,6 +12,7 @@ export function SettingsPage() {
   return (
     <Stack maw={520}>
       <Title order={2}>Settings</Title>
+      <SystemCard />
       <PeriodLock />
       <ChangePassword />
       <NewRecoveryCodes />
@@ -159,6 +160,46 @@ function PeriodLock() {
             </Button>
           )}
         </Group>
+      </Stack>
+    </Card>
+  );
+}
+
+function SystemCard() {
+  const q = useQuery({ queryKey: ["system"], queryFn: controlApi.systemStatus });
+  const s = q.data;
+  if (!s) return null;
+  const b = s.backup;
+  const mb = (s.database_bytes / 1024 / 1024).toFixed(1);
+  return (
+    <Card withBorder>
+      <Stack gap={4}>
+        <Text fw={600}>System</Text>
+        <Text size="sm">
+          Version <b>{s.version}</b> · database {mb} MB · {s.transactions.toLocaleString("en-MY")} transactions
+        </Text>
+        {b === null ? (
+          <Text size="sm" c="dimmed">
+            No backup information here (backups run on the server).
+          </Text>
+        ) : (
+          <>
+            <Text size="sm">
+              <Text span fw={700} c={b.ok ? "green.7" : "orange.7"} aria-hidden>
+                {b.ok ? "✓ " : "● "}
+              </Text>
+              Last backup {b.time ? new Date(b.time).toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kuala_Lumpur" }) : "unknown"}
+              {b.size ? ` (${(b.size / 1024 / 1024).toFixed(1)} MB)` : ""}
+              {" · off-site copy: "}
+              {b.offsite === "ok" ? "encrypted and stored" : b.offsite === "failed" ? "FAILED" : "not set up"}
+            </Text>
+            {b.problem && (
+              <Alert color="orange" py={4}>
+                {b.problem}
+              </Alert>
+            )}
+          </>
+        )}
       </Stack>
     </Card>
   );

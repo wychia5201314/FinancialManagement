@@ -26,6 +26,16 @@ export function DataCheckReport() {
           ? "Each section below says what was found and links to where to fix it."
           : "Every transaction balances, nothing is uncategorised this year, no duplicates were spotted and every account was reconciled recently."}
       </Alert>
+      {d.backup && (
+        <Check ok={d.backup.ok} title="Backups are running" detail={d.backup.ok ? `Last backup ${d.backup.hours_ago} hours ago, with an encrypted off-site copy.` : "Backups protect ten years of records; this needs attention."}>
+          <Text size="sm">{d.backup.problem}</Text>
+          {d.backup.message && (
+            <Text size="xs" c="dimmed">
+              {d.backup.message}
+            </Text>
+          )}
+        </Check>
+      )}
       <Check ok={!d.unbalanced.length} title="Every transaction balances" detail="Debits equal credits in every transaction (the database enforces this; this re-checks it).">
         {d.unbalanced.map((u) => (
           <Text key={u.txn_id} size="sm">

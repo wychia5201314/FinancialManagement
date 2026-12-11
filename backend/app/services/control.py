@@ -479,7 +479,13 @@ def data_check(db: Session, today: date) -> dict[str, Any]:
         )
     )
 
+    # 7. Backups (on the server; absent on a development machine).
+    from app.services.system import backup_status
+
+    backup = backup_status()
+
     checks = [
+        ("backup", 0 if backup is None or backup["ok"] else 1),
         ("unbalanced", len(unbalanced)),
         ("uncategorised", uncategorised["count_last_year"]),
         ("duplicates", len(duplicates)),
@@ -494,6 +500,7 @@ def data_check(db: Session, today: date) -> dict[str, Any]:
         "lock_date": (lock.isoformat() if (lock := period_lock(db)) else None),
         "issues": sum(n for _, n in checks),
         "summary": dict(checks),
+        "backup": backup,
         "unbalanced": [
             {"txn_id": t, "date": d.isoformat(), "sum": _s(s or ZERO), "postings": n}
             for t, d, s, n in unbalanced

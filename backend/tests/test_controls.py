@@ -309,3 +309,44 @@ def test_controls_require_sign_in(client):
     assert client.get("/api/data-check").status_code == 401
     assert client.get("/api/schedules").status_code == 401
     assert client.get("/api/settings/lock").status_code == 401
+
+
+def test_backup_status_shows_in_system_status_and_data_check(api, tmp_path, monkeypatch):
+    import json
+    from datetime import UTC, datetime, timedelta
+
+    from app.config import get_settings
+
+    status = tmp_path / "status.json"
+    monkeypatch.setattr(get_settings(), "backup_status_file", str(status))
+    r = api.get("/api/system/status").json()
+    assert r["backup"] is None and r["transactions"] == 0 and r["database_bytes"] > 0
+    assert "backup" not in [k for k, v in api.get("/api/data-check").json()["summary"].items() if v]
+
+    def write(hours_ago, result="ok", offsite="ok"):
+        when = (datetime.now(UTC) - timedelta(hours=hours_ago)).isoformat()
+        status.write_text(
+            json.dumps(
+                {
+                    "time": when,
+                    "result": result,
+                    "file": "f.dump",
+                    "size": 1234,
+                    "offsite": offsite,
+                    "message": "",
+                }
+            )
+        )
+
+    write(3)
+    b = api.get("/api/system/status").json()["backup"]
+    assert b["ok"] and b["offsite"] == "ok" and b["size"] == 1234
+    write(50)
+    assert "No backup for 50 hours" in api.get("/api/system/status").json()["backup"]["problem"]
+    write(2, offsite="failed")
+    d = api.get("/api/data-check").json()
+    assert d["summary"]["backup"] == 1 and "off-site copy failed" in d["backup"]["problem"]
+    write(2, offsite="off")
+    assert "only on the server" in api.get("/api/system/status").json()["backup"]["problem"]
+    write(2, result="failed")
+    assert api.get("/api/system/status").json()["backup"]["problem"] == "The last backup failed."

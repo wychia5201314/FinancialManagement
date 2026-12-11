@@ -233,6 +233,16 @@ def create_user(db: Session, username: str, password: str) -> User:
     return user
 
 
+def reset_password(db: Session, user: User, password: str) -> None:
+    """Admin recovery from the server console: sets a new password and signs out everywhere."""
+    validate_new_password(password)
+    user.password_hash = security.hash_password(password)
+    user.failed_logins = 0
+    user.locked_until = None
+    db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+    audit.record(db, "auth.password_reset", user_id=user.id)
+
+
 def reset_2fa(db: Session, user: User) -> None:
     """Admin recovery from the server console: clears TOTP so it is enrolled again at next login."""
     user.totp_enabled = False

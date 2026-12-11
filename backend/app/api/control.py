@@ -123,6 +123,16 @@ def undo_last(account_id: int, db: Session = Depends(get_db), user: User = Depen
     return {"undone": rec.id}
 
 
+# ----------------------------------------------------------------------- system status
+
+
+@router.get("/system/status")
+def system_status(db: Session = Depends(get_db), _user: User = Depends(current_user)):
+    from app.services.system import system_status as status
+
+    return status(db)
+
+
 # ----------------------------------------------------------------------- data check
 
 
