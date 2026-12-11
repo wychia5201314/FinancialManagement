@@ -9,6 +9,7 @@ import { DateField } from "../components/DateField";
 import { Money } from "../components/Money";
 import { NetWorthChart, SpendingBars, VIZ } from "../components/charts";
 import { formatAmount, formatDate, formatMoney, monthLabel, shiftMonth, todayMY } from "../lib";
+import { DataCheckReport } from "./DataCheckReport";
 import { TaxReliefReport } from "./TaxReliefReport";
 
 const REPORTS = [
@@ -19,6 +20,7 @@ const REPORTS = [
   { key: "payees", label: "By payee or tag", note: "Who you pay, and projects" },
   { key: "ratios", label: "Financial health", note: "Savings rate, debt, emergency fund" },
   { key: "tax", label: "Tax reliefs (LHDN)", note: "Claims vs caps for a year of assessment" },
+  { key: "check", label: "Data check", note: "Balances, duplicates, reconciliation" },
 ] as const;
 
 type Range = { from: string; to: string };
@@ -83,7 +85,9 @@ export function ReportsPage() {
           onChange={(v) => v && navigate(`/reports/${v}`)}
           aria-label="Report"
         />
-        {current.key === "tax" ? (
+        {current.key === "check" ? (
+          <DataCheckReport />
+        ) : current.key === "tax" ? (
           <TaxReliefReport />
         ) : current.key === "ratios" ? (
           <RatiosReport />

@@ -74,6 +74,11 @@ export function RegisterPage() {
             <Button variant="subtle" size="xs" onClick={() => setEditAccount(true)}>
               Edit account
             </Button>
+            {!account.is_closed && account.subtype !== "INVESTMENT" && (
+              <Button variant="subtle" size="xs" component={Link} to={`/accounts/${account.id}/reconcile`}>
+                Reconcile
+              </Button>
+            )}
           </Group>
         </div>
         <Group gap="xl">

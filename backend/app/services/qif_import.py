@@ -32,6 +32,7 @@ from app.services.ledger import (
     LedgerError,
     account_balances,
     all_accounts,
+    check_open,
     full_names,
     system_account,
 )
@@ -938,6 +939,7 @@ def commit(db: Session, batch_id: int, user_id: int) -> ImportBatch:
     _check_options(db, opts)
     dups, _ = _duplicates(db, n, opts)
     skip_dups = opts.get("skip_duplicates", True)
+    check_open(db, *(t.when for t in n.txns), *(d["trade_date"] for _, d in n.inv))
     names = _Names(db)
     obe = system_account(db, "OPENING_BALANCE")
     uncat_exp = system_account(db, "UNCATEGORISED_EXPENSE")

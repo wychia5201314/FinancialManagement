@@ -29,6 +29,28 @@ def to_myr(amount: Decimal, rate: Decimal) -> Decimal:
     return (amount * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+LOCK_KEY = "period_lock"
+
+
+def period_lock(db: Session) -> date | None:
+    """Books are closed up to and including this date (None: nothing locked)."""
+    from app.models import AppSetting
+
+    row = db.get(AppSetting, LOCK_KEY)
+    return date.fromisoformat(row.value) if row and row.value else None
+
+
+def check_open(db: Session, *dates: date) -> None:
+    """Refuse a change that touches a locked period."""
+    lock = period_lock(db)
+    if lock is not None and any(d is not None and d <= lock for d in dates):
+        raise LedgerError(
+            f"The books are locked up to {lock:%d/%m/%Y}. Unlock that period in Settings "
+            "to change anything dated on or before it.",
+            409,
+        )
+
+
 def not_found(what: str) -> LedgerError:
     return LedgerError(f"{what} not found.", 404)
 
@@ -217,6 +239,11 @@ def update_account(db: Session, account_id: int, data: AccountPatch, user_id: in
         acc.sort_order = data.sort_order
     recost = "cost_method" in fields and data.cost_method and data.cost_method != acc.cost_method
     if recost:
+        from app.models import InvTxn
+
+        first = db.scalar(select(func.min(InvTxn.trade_date)).where(InvTxn.account_id == acc.id))
+        if first is not None:
+            check_open(db, first)
         acc.cost_method = data.cost_method
     if "is_closed" in fields and data.is_closed is not None and data.is_closed != acc.is_closed:
         if data.is_closed and acc.system_code:
@@ -460,6 +487,7 @@ def txn_snapshot(txn: Txn) -> dict[str, Any]:
 
 
 def create_txn(db: Session, data: TxnIn, user_id: int) -> Txn:
+    check_open(db, data.date)
     _check_no_new_reconciled(data, [])
     accounts = _validate(db, data, None)
     txn = Txn(status="POSTED")
@@ -474,6 +502,7 @@ def create_txn(db: Session, data: TxnIn, user_id: int) -> Txn:
 
 def update_txn(db: Session, txn_id: int, data: TxnIn, user_id: int) -> Txn:
     txn = get_txn(db, txn_id)
+    check_open(db, txn.txn_date, data.date)
     if txn.status == "VOID":
         raise LedgerError("A voided transaction cannot be edited.", 409)
     keep = _reconciled_lines(txn, data)
@@ -499,6 +528,7 @@ def update_txn(db: Session, txn_id: int, data: TxnIn, user_id: int) -> Txn:
 def void_txn(db: Session, txn_id: int, user_id: int) -> Txn:
     """Keep the transaction on record but take it out of every balance."""
     txn = get_txn(db, txn_id)
+    check_open(db, txn.txn_date)
     _check_editable(txn)
     if txn.status == "VOID":
         return txn
@@ -519,6 +549,7 @@ def void_txn(db: Session, txn_id: int, user_id: int) -> Txn:
 
 def delete_txn(db: Session, txn_id: int, user_id: int) -> None:
     txn = get_txn(db, txn_id)
+    check_open(db, txn.txn_date)
     _check_editable(txn)
     audit.record(
         db, "txn.deleted", user_id=user_id, entity="txn", entity_id=txn.id, before=txn_snapshot(txn)

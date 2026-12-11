@@ -27,6 +27,7 @@ from app.services import audit
 from app.services.ledger import (
     LedgerError,
     all_accounts,
+    check_open,
     full_names,
     get_account,
     system_account,
@@ -595,6 +596,12 @@ def commit(db: Session, batch_id: int, body: CsvCommitIn, user_id: int) -> Impor
         raise LedgerError("The statement's account is missing or closed.", 409)
     # Match again: the ledger may have changed since the file was uploaded.
     staged = build_rows(db, batch)
+
+    def wanted(r: dict[str, Any]) -> bool:
+        choice = body.rows.get(str(r["row"]))
+        return r["include"] if choice is None or choice.include is None else choice.include
+
+    check_open(db, *(date.fromisoformat(r["date"]) for r in staged["rows"] if wanted(r)))
     accounts = {a.id: a for a in all_accounts(db)}
     names = full_names(list(accounts.values()))
     payees = {p.name.lower(): p for p in db.scalars(select(Payee))}

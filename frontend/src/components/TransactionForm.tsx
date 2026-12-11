@@ -21,6 +21,7 @@ import { api } from "../api/client";
 import { ledgerApi, type Account, type Txn, type TxnInput } from "../api/ledger";
 import { registerLabels } from "../accountKinds";
 import { centsToString, formatAmount, parseCents, toCents, todayMY } from "../lib";
+import { ScheduleModal } from "../pages/SchedulesPage";
 import { categoryOptions } from "./categoryOptions";
 import { DateField } from "./DateField";
 
@@ -281,9 +282,11 @@ export function TransactionForm({
     );
 
   const isVoid = editing?.status === "VOID";
+  const [repeat, setRepeat] = useState(false);
 
   return (
     <Paper withBorder p="md" radius="md" bg={editing ? "yellow.0" : undefined}>
+      <ScheduleModal schedule={null} fromTxn={repeat && editing ? { id: editing.id, date: editing.date, payee: editing.payee } : null} onClose={() => setRepeat(false)} />
       <form onSubmit={submit} aria-label="Transaction">
         <Stack gap="sm">
           <Group justify="space-between">
@@ -475,6 +478,11 @@ export function TransactionForm({
                     Delete
                   </Button>
                 </>
+              )}
+              {editing && !isVoid && (
+                <Button variant="default" onClick={() => setRepeat(true)}>
+                  Repeat…
+                </Button>
               )}
               {editing && (
                 <Button variant="default" onClick={onDone}>
