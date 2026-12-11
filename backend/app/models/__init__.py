@@ -1,6 +1,7 @@
 from app.models.audit import AuditLog
 from app.models.base import Base
 from app.models.budget import BudgetLine, BudgetSetting, Goal
+from app.models.control import AppSetting, Reconciliation, Schedule
 from app.models.imports import CsvProfile, ImportBatch, ImportRule
 from app.models.invest import FxRate, InvTxn, Security, SecurityPrice
 from app.models.ledger import Account, Payee, Posting, Tag, Txn, txn_tag
@@ -9,6 +10,7 @@ from app.models.user import RecoveryCode, User, UserSession
 
 __all__ = [
     "Account",
+    "AppSetting",
     "AuditLog",
     "Base",
     "BudgetLine",
@@ -21,7 +23,9 @@ __all__ = [
     "InvTxn",
     "Payee",
     "Posting",
+    "Reconciliation",
     "RecoveryCode",
+    "Schedule",
     "Security",
     "SecurityPrice",
     "Tag",

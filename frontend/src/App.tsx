@@ -13,9 +13,11 @@ import { ImportReviewPage } from "./pages/ImportReviewPage";
 import { InvestmentsPage } from "./pages/InvestmentsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { PayeesPage } from "./pages/PayeesPage";
+import { ReconcilePage } from "./pages/ReconcilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { RulesPage } from "./pages/RulesPage";
+import { SchedulesPage } from "./pages/SchedulesPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -43,6 +45,8 @@ export function App() {
         <Route index element={<DashboardPage />} />
         <Route path="accounts" element={<AccountsPage />} />
         <Route path="accounts/:accountId" element={<RegisterPage />} />
+        <Route path="accounts/:accountId/reconcile" element={<ReconcilePage />} />
+        <Route path="schedules" element={<SchedulesPage />} />
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="payees" element={<PayeesPage />} />
         <Route path="budget" element={<BudgetPage />} />

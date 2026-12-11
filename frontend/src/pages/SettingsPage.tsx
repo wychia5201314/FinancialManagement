@@ -1,13 +1,18 @@
-import { Alert, Button, Card, PasswordInput, PinInput, Stack, Text, Title } from "@mantine/core";
-import { useState, type FormEvent } from "react";
+import { Alert, Button, Card, Group, PasswordInput, PinInput, Stack, Text, Title } from "@mantine/core";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { authApi } from "../api/client";
+import { controlApi } from "../api/control";
+import { DateField } from "../components/DateField";
+import { formatDate } from "../lib";
 import { RecoveryCodes } from "../components/RecoveryCodes";
 
 export function SettingsPage() {
   return (
     <Stack maw={520}>
       <Title order={2}>Settings</Title>
+      <PeriodLock />
       <ChangePassword />
       <NewRecoveryCodes />
     </Stack>
@@ -109,6 +114,51 @@ function NewRecoveryCodes() {
             <PinInput length={6} type="number" value={code} onChange={setCode} onComplete={submit} oneTimeCode />
           </>
         )}
+      </Stack>
+    </Card>
+  );
+}
+
+/** Close the books up to a date, e.g. after each year is checked against the statements. */
+function PeriodLock() {
+  const qc = useQueryClient();
+  const lock = useQuery({ queryKey: ["lock"], queryFn: controlApi.lock });
+  const [when, setWhen] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => setWhen(lock.data?.lock_date ?? ""), [lock.data]);
+  const save = useMutation({
+    mutationFn: (d: string | null) => controlApi.setLock(d),
+    onSuccess: async (r) => {
+      setMsg({ ok: true, text: r.lock_date ? `Locked up to ${formatDate(r.lock_date)}.` : "Unlocked." });
+      await qc.invalidateQueries();
+    },
+    onError: (e: Error) => setMsg({ ok: false, text: e.message }),
+  });
+  const current = lock.data?.lock_date;
+  return (
+    <Card withBorder>
+      <Stack gap="xs">
+        <Text fw={600}>Lock the books</Text>
+        <Text size="sm" c="dimmed">
+          Nothing dated on or before the lock date can be added, changed, voided or deleted, by hand or by an import. Lock each month or year
+          once it is reconciled and checked{current ? `. Now locked up to ${formatDate(current)}.` : "."}
+        </Text>
+        {msg && (
+          <Alert color={msg.ok ? "green" : "red"} py={4}>
+            {msg.text}
+          </Alert>
+        )}
+        <Group align="flex-end">
+          <DateField label="Locked up to and including" value={when} onChange={setWhen} w={220} />
+          <Button disabled={!when || when === current} loading={save.isPending} onClick={() => save.mutate(when)}>
+            Lock
+          </Button>
+          {current && (
+            <Button variant="default" onClick={() => save.mutate(null)}>
+              Unlock
+            </Button>
+          )}
+        </Group>
       </Stack>
     </Card>
   );

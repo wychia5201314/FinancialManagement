@@ -1,9 +1,10 @@
 import { ActionIcon, Anchor, Button, Card, Grid, Group, Progress, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { budgetApi } from "../api/budget";
+import { controlApi } from "../api/control";
 import { ledgerApi } from "../api/ledger";
 import { kindOf } from "../accountKinds";
 import { StatusLabel } from "../components/BudgetBits";
@@ -140,6 +141,8 @@ export function DashboardPage() {
         </SimpleGrid>
       )}
 
+      <ComingUp />
+
       {d && (
         <Grid>
           <Grid.Col span={{ base: 12, md: 6 }}>
@@ -254,6 +257,64 @@ function Tile({ title, note, value }: { title: string; note: string; value?: str
       <Text size="xs" c="dimmed">
         {note}
       </Text>
+    </Card>
+  );
+}
+
+/** Scheduled bills and income due soon: record or skip the next one. */
+function ComingUp() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["upcoming"], queryFn: () => controlApi.upcoming(14) });
+  const act = useMutation({
+    mutationFn: async ({ id, what }: { id: number; what: "post" | "skip" }): Promise<unknown> =>
+      what === "post" ? controlApi.postSchedule(id) : controlApi.skipSchedule(id),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+  const rows = (q.data ?? []).filter((r) => !r.auto_post || r.status === "overdue").slice(0, 8);
+  if (!rows.length) return null;
+  return (
+    <Card withBorder>
+      <Group justify="space-between" mb="xs">
+        <Text fw={600}>Coming up in the next 14 days</Text>
+        <Anchor component={Link} to="/schedules" size="xs">
+          All schedules
+        </Anchor>
+      </Group>
+      <Table verticalSpacing={4}>
+        <Table.Tbody>
+          {rows.map((r) => (
+            <Table.Tr key={`${r.id}-${r.date}`}>
+              <Table.Td w={110}>
+                <Text size="sm" c={r.status === "overdue" ? "red.7" : undefined} fw={r.status === "overdue" ? 600 : 400}>
+                  {new Date(`${r.date}T00:00:00Z`).toLocaleDateString("en-MY", { day: "2-digit", month: "short", timeZone: "UTC" })}
+                </Text>
+              </Table.Td>
+              <Table.Td>
+                <Text size="sm">{r.name}</Text>
+                <Text size="xs" c="dimmed">
+                  {r.account} → {r.counterpart}
+                  {r.status === "overdue" && " · overdue"}
+                </Text>
+              </Table.Td>
+              <Table.Td ta="right">
+                <Money value={r.amount} size="sm" />
+              </Table.Td>
+              <Table.Td w={150}>
+                {r.is_next && r.status !== "upcoming" && (
+                  <Group gap={4} justify="flex-end" wrap="nowrap">
+                    <Button size="compact-xs" loading={act.isPending && act.variables?.id === r.id} onClick={() => act.mutate({ id: r.id, what: "post" })}>
+                      Record
+                    </Button>
+                    <Button size="compact-xs" variant="default" onClick={() => act.mutate({ id: r.id, what: "skip" })}>
+                      Skip
+                    </Button>
+                  </Group>
+                )}
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
     </Card>
   );
 }

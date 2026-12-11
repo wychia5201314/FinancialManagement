@@ -1,8 +1,10 @@
 import { AppShell, Burger, Button, Group, NavLink, ScrollArea, Text } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { NavLink as RouterLink, Outlet, useLocation } from "react-router-dom";
 
+import { controlApi } from "../api/control";
 import { ledgerApi } from "../api/ledger";
 import { isMoneyAccount } from "../accountKinds";
 import { useAuth } from "../auth";
@@ -16,6 +18,7 @@ const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/import", label: "Import" },
   { to: "/rules", label: "Rules" },
   { to: "/investments", label: "Investments" },
+  { to: "/schedules", label: "Scheduled" },
   { to: "/budget", label: "Budget" },
   { to: "/reports", label: "Reports" },
   { to: "/settings", label: "Settings" },
@@ -26,6 +29,14 @@ export function AppLayout() {
   const { me, logout } = useAuth();
   const location = useLocation();
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: ledgerApi.accounts });
+  // Record automatic schedules that have come due, once when the app opens.
+  const qc = useQueryClient();
+  useEffect(() => {
+    controlApi
+      .runDue()
+      .then((r) => (r.posted.length ? qc.invalidateQueries() : undefined))
+      .catch(() => undefined);
+  }, [qc]);
   const open = (accounts.data ?? []).filter((a) => isMoneyAccount(a) && !a.is_closed);
 
   return (

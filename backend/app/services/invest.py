@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.models import Account, FxRate, InvTxn, Posting, Security, SecurityPrice, Txn
 from app.models.invest import INV_ACTIONS
 from app.services import audit
-from app.services.ledger import LedgerError, get_account, system_account, to_myr
+from app.services.ledger import LedgerError, check_open, get_account, system_account, to_myr
 
 ZERO = Decimal(0)
 CENT = Decimal("0.01")
@@ -490,6 +490,7 @@ def save_inv_txn(db: Session, t: InvTxn | None, data: dict[str, Any], user_id: i
         raise LedgerError("The split ratio must be more than zero.")
     if action in ("DIV", "INTEREST", "FEE") and data["amount"] <= 0:
         raise LedgerError("The amount must be more than zero.")
+    check_open(db, data["trade_date"], *([t.trade_date] if t else []))
     creating = t is None
     old_account = t.account_id if t else None
     if t is None:
@@ -530,6 +531,7 @@ def delete_inv_txn(db: Session, inv_id: int, user_id: int) -> None:
     t = db.get(InvTxn, inv_id)
     if t is None:
         raise LedgerError("Investment transaction not found.", 404)
+    check_open(db, t.trade_date)
     account_id = t.account_id
     if t.txn_id:
         txn = db.get(Txn, t.txn_id)

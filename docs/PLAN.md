@@ -248,7 +248,7 @@ The UI only shows *one line* in the Visa register: **Lunch, Dining, −25.00**.
 | **3. Budgeting + dashboard** | Monthly/annual budget grid, budget vs actual, rollover, sinking funds, dashboard tiles | ✅ **Done** (10 Dec 2026) |
 | **4. Reports** | Net worth, income & expense, cash flow, **LHDN tax-relief summary by YA**, trends, CSV/PDF export | ✅ **Done** (11 Dec 2026) |
 | **5. Investments + multi-currency** | Securities, prices, lots (average cost, as used in Malaysia), dividends, corporate actions, migration of Quicken investment history, USD/SGD accounts and FX rates. **Exit: holdings and cost basis match Quicken.** | ✅ **Built** (11 Dec 2026). Tested on a synthetic history; the exit check is confirmed with your own file |
-| **6. Controls** | Reconciliation wizard, period lock, integrity report, scheduled transactions | 2 weeks |
+| **6. Controls** | Reconciliation wizard, period lock, integrity report, scheduled transactions | ✅ **Done** (11 Dec 2026) |
 | **7. Go-live on cloud** | VPS provisioning, Tailscale, off-site encrypted backups, tested restore, **1-month parallel run with Quicken** | 1–2 weeks + 1 month parallel |
 | **8. Enhancements** | Loans/amortisation, receipt capture and OCR, PDF statement import, phone PWA | ongoing |
 
@@ -557,3 +557,55 @@ FinancialManagement/
   - pasted prices and exchange rates
   - a USD account with a ringgit transfer
   - dividends and gains, the dashboard, and the phone layout
+
+---
+
+## 15. Phase 6: what was built
+
+**Reconciliation** (migration `0007`, `app/services/control.py`)
+- **From the statement.** From an account's register, choose **Reconcile** and enter the statement's closing date and balance. A card or loan statement is entered as the amount owed.
+- **Ticking.** Payments and deposits are listed side by side. Tick each one that is on the statement; ticking marks it cleared. Two shortcuts:
+  - **Tick all up to the statement date.**
+  - **Untick those after the statement date**, for items Quicken had already marked cleared.
+- **Balancing.** The figures shown are the statement balance, the balance reconciled before, the cleared balance and the difference (✓ or ▲).
+- **Finishing:**
+  - At zero, finishing marks the ticked transactions reconciled (R), which locks their date and amount.
+  - If a difference is left, **finish with an adjustment** books it to Uncategorised, dated on the statement.
+  - **Finish later** keeps your ticks, and Cancel discards the reconciliation.
+- **History and undo.** Earlier reconciliations are listed, and **undo the last one** returns its transactions to cleared.
+
+**Period lock**
+- **Settings › Lock the books:** nothing dated on or before the lock date can be added, edited, voided or deleted. That applies to manual entries, both kinds of import, investment transactions, and changing an investment account's cost method.
+- **Unlock** when a correction is needed. Locking and unlocking are recorded in the audit log.
+
+**Data check** (Reports › Data check) flags:
+- any transaction that doesn't balance, or has fewer than two lines (re-checked, though the database prevents these)
+- uncategorised transactions in the last 12 months, with links to their accounts
+- possible duplicates: same account, date, amount, payee and memo
+- accounts with open items and nothing reconciled in 60 days (entries reconciled in Quicken count)
+- exchange rates and security prices more than a month old
+- investment accounts with negative cash
+- dates more than 60 days ahead
+
+**Scheduled transactions**
+- **Frequencies:** weekly, fortnightly, monthly, quarterly, half-yearly or yearly, with an optional end date.
+- **Monthly and longer schedules keep their day of the month.** A schedule on the 31st falls on the last day of shorter months, including 29 February.
+- **Two kinds:**
+  - **Automatic:** recorded on its date when the app is opened, catching up any missed dates. The ones that fail (for example, a locked period) are reported.
+  - **Reminder:** shown on the dashboard a set number of days ahead, with Record and Skip.
+- **Repeat…** on any transaction in a register turns it into a schedule, splits and foreign amounts included. That is how to schedule a salary split with EPF, PCB and SOCSO.
+- The **Scheduled** page lists every schedule, with Record next, Skip and edit.
+
+**Verification**
+- 113 backend tests (9 new), covering:
+  - the lock across manual entry, investments and statement imports
+  - a full reconciliation, including the date-order rule and finishing with an adjustment, undo and cancel
+  - the data check
+  - month-end anchoring, posting, skipping, catching up on automatic schedules with an end date, and repeating a transaction
+- 12 frontend tests.
+- A browser walkthrough on the imported 10-year sample:
+  - reconciled Maybank Savings to 31 Oct 2026 (its later Quicken-cleared items were unticked, then it balanced to 0.00)
+  - the data check
+  - locked the books to 31 Oct 2026
+  - a rent reminder, and the salary split repeated as an automatic schedule
+  - the dashboard's coming-up card
