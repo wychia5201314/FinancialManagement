@@ -34,7 +34,28 @@ export interface ReconHistory {
   history: { id: number; status: string; statement_date: string; statement_balance: string; finished_at: string | null; postings: number; adjustment_txn_id: number | null }[];
 }
 
+export interface BackupStatus {
+  ok: boolean;
+  problem: string | null;
+  time?: string;
+  hours_ago?: number;
+  file?: string | null;
+  size?: number | null;
+  offsite?: "ok" | "failed" | "off" | null;
+  message?: string | null;
+}
+
+export interface SystemStatus {
+  version: string;
+  server_time: string;
+  database_bytes: number;
+  transactions: number;
+  accounts: number;
+  backup: BackupStatus | null;
+}
+
 export interface DataCheck {
+  backup: BackupStatus | null;
   as_of: string;
   lock_date: string | null;
   issues: number;
@@ -107,6 +128,7 @@ export const controlApi = {
   reconHistory: (accountId: number) => api<ReconHistory>(`/accounts/${accountId}/reconciliations`),
   undoLastRecon: (accountId: number) => api<{ undone: number }>(`/accounts/${accountId}/reconciliations/undo-last`, { method: "POST" }),
   dataCheck: () => api<DataCheck>("/data-check"),
+  systemStatus: () => api<SystemStatus>("/system/status"),
   schedules: () => api<Schedule[]>("/schedules"),
   createSchedule: (body: ScheduleInput) => api<Schedule>("/schedules", { method: "POST", body }),
   updateSchedule: (id: number, body: ScheduleInput) => api<Schedule>(`/schedules/${id}`, { method: "PUT", body }),

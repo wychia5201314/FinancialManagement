@@ -3,7 +3,8 @@
 A self-hosted, web-based personal finance app (income and expense tracking, budgeting, reconciliation, investments and reports) for Malaysia (MYR). It replaces Quicken for Windows and works the same on Windows and macOS because it runs in the browser.
 
 - Plan and roadmap: [docs/PLAN.md](docs/PLAN.md)
-- Status: **Phase 6 (controls) complete**. Everything up to investments and foreign currencies, plus statement reconciliation, a period lock, a data check report and scheduled transactions. Next is Phase 7: going live on a cloud server, with off-site backups and a parallel run with Quicken.
+- Status: **Phase 7 (go-live) prepared**. The app is complete through investments, foreign currencies, reconciliation and controls, and is packaged for a cloud server with private Tailscale access and encrypted off-site backups.
+- **Going live: follow [docs/GO-LIVE.md](docs/GO-LIVE.md)** (server, Tailscale, backups, restore drill, Quicken migration and the one-month parallel run).
 
 ## Moving your Quicken data across
 
@@ -29,7 +30,7 @@ Needs Docker Desktop (Windows/macOS) or Docker Engine (Linux).
 
 1. Copy `.env.example` to `.env`.
 2. Fill in `POSTGRES_PASSWORD` (any long random string) and `ENCRYPTION_KEY` (output of `scripts/generate-key.sh`).
-3. For a local trial, also set `SITE_ADDRESS=:80`, `COOKIE_SECURE=false` and `HTTP_PORT=8080`.
+3. For a local trial on your own computer, also set `COOKIE_SECURE=false` (the other defaults already serve the app on http://localhost:8080). On the server, follow [docs/GO-LIVE.md](docs/GO-LIVE.md) instead.
 4. Start the stack:
 
 ```bash
@@ -44,7 +45,15 @@ docker compose exec api python -m app.cli create-user <your-username>
 
 6. Open http://localhost:8080 (or `https://<your domain>` on the server) and sign in. On first sign-in, scan the QR code with an authenticator app and **save the recovery codes**.
 
-Nightly backups go to `BACKUP_DIR` (default `./backups`). To restore one, which replaces all current data:
+Nightly backups go to `BACKUP_DIR` (default `./backups`), kept for 30 days. With `OFFSITE_REMOTE` and `AGE_RECIPIENT` set, each one is also encrypted with your age public key and copied to cloud storage (see [deploy/offsite/README.md](deploy/offsite/README.md)). **Settings › System** shows when the last backup ran.
+
+To check that the newest backup restores, without touching your data:
+
+```bash
+scripts/restore-drill.sh
+```
+
+To restore one, which replaces all current data (it backs up the current data first):
 
 ```bash
 scripts/restore.sh backups/finance-YYYYMMDD-HHMMSS.dump
@@ -55,6 +64,8 @@ scripts/restore.sh backups/finance-YYYYMMDD-HHMMSS.dump
 ```bash
 docker compose exec api python -m app.cli reset-2fa <your-username>
 ```
+
+A forgotten password is reset the same way, with `reset-password <your-username>`. To update the server to a new version, run `deploy/update.sh`: it takes a backup, pulls, rebuilds and checks the app is up.
 
 ## Development
 

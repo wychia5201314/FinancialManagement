@@ -1,7 +1,11 @@
-# Production-style stack: PostgreSQL + API + Caddy (serves the UI, terminates HTTPS).
-#   cp .env.example .env   # then fill in the values
+# Production stack: PostgreSQL + API + Caddy (serves the UI) + nightly backups.
+#   cp .env.example .env   # then fill in the values (see docs/GO-LIVE.md)
 #   docker compose up -d --build
 #   docker compose exec api python -m app.cli create-user <username>
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }  # keep logs from filling the disk
 
 services:
   db:
@@ -19,7 +23,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    # Not published to the host: only the api container can reach it.
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+    # Not published to the host: only the api and backup containers can reach it.
 
   api:
     build: ./backend
@@ -33,6 +39,20 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       BASE_CURRENCY: MYR
       TIMEZONE: Asia/Kuala_Lumpur
+      APP_VERSION: ${APP_VERSION:-dev}
+      BACKUP_STATUS_FILE: /backups/status.json
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups:ro  # only to show the last backup in Settings
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging: *logging
 
   web:
     build: ./frontend
@@ -41,14 +61,18 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
     ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
+      # With Tailscale (recommended) bind to 127.0.0.1 so nothing is reachable from the
+      # internet; "tailscale serve" then provides HTTPS to your own devices only.
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:443"
     volumes:
       - caddy-data:/data
       - caddy-config:/config
+    security_opt: [no-new-privileges:true]
+    logging: *logging
 
   backup:
-    image: postgres:16-alpine
+    build: ./deploy/backup
     restart: unless-stopped
     depends_on:
       db:
@@ -59,11 +83,18 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: finance
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      BACKUP_TIME: ${BACKUP_TIME:-02:00}
+      OFFSITE_REMOTE: ${OFFSITE_REMOTE:-}
+      AGE_RECIPIENT: ${AGE_RECIPIENT:-}
+      OFFSITE_KEEP_DAYS: ${OFFSITE_KEEP_DAYS:-30}
+      OFFSITE_KEEP_MONTHS: ${OFFSITE_KEEP_MONTHS:-12}
+      HEALTHCHECK_URL: ${HEALTHCHECK_URL:-}
       TZ: Asia/Kuala_Lumpur
     volumes:
-      - ./scripts/backup-loop.sh:/backup-loop.sh:ro
       - ${BACKUP_DIR:-./backups}:/backups
-    entrypoint: ["sh", "/backup-loop.sh"]
+      - ./deploy/offsite:/config:ro  # rclone.conf for the off-site storage (not in git)
+    security_opt: [no-new-privileges:true]
+    logging: *logging
 
 volumes:
   db-data:

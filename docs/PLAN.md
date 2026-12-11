@@ -249,7 +249,7 @@ The UI only shows *one line* in the Visa register: **Lunch, Dining, −25.00**.
 | **4. Reports** | Net worth, income & expense, cash flow, **LHDN tax-relief summary by YA**, trends, CSV/PDF export | ✅ **Done** (11 Dec 2026) |
 | **5. Investments + multi-currency** | Securities, prices, lots (average cost, as used in Malaysia), dividends, corporate actions, migration of Quicken investment history, USD/SGD accounts and FX rates. **Exit: holdings and cost basis match Quicken.** | ✅ **Built** (11 Dec 2026). Tested on a synthetic history; the exit check is confirmed with your own file |
 | **6. Controls** | Reconciliation wizard, period lock, integrity report, scheduled transactions | ✅ **Done** (11 Dec 2026) |
-| **7. Go-live on cloud** | VPS provisioning, Tailscale, off-site encrypted backups, tested restore, **1-month parallel run with Quicken** | 1–2 weeks + 1 month parallel |
+| **7. Go-live on cloud** | VPS provisioning, Tailscale, off-site encrypted backups, tested restore, **1-month parallel run with Quicken** | 🟡 **Prepared** (11 Dec 2026): server setup, backups and the guide are built. Renting the server, importing your data and the parallel run are your steps, in [GO-LIVE.md](GO-LIVE.md) |
 | **8. Enhancements** | Loans/amortisation, receipt capture and OCR, PDF statement import, phone PWA | ongoing |
 
 \*Estimates are for steady part-time review cycles. The app is usable for daily entry after Phase 3. Quicken can be retired after Phase 7.
@@ -609,3 +609,63 @@ FinancialManagement/
   - locked the books to 31 Oct 2026
   - a rent reminder, and the salary split repeated as an automatic schedule
   - the dashboard's coming-up card
+
+## 16. Phase 7: what was built
+
+The step-by-step guide for going live is **[docs/GO-LIVE.md](GO-LIVE.md)**. It is written to work with any provider that has a Singapore or Malaysia region.
+
+**Private access by default**
+- `.env.example` binds the web server to `127.0.0.1:8080`, so nothing is reachable from the internet. `tailscale serve` then gives it HTTPS at `https://finance.<tailnet>.ts.net`, for your own devices only.
+- A public domain with Caddy's automatic certificate is still an option (described in `.env.example` and the guide).
+
+**Server preparation** (`deploy/setup-server.sh`, Ubuntu 22.04/24.04)
+- Malaysia time zone, updates and automatic security updates, swap on small servers.
+- Docker, Tailscale, `age` and `rclone`, and a `finance` user.
+- SSH by key only; a firewall that allows only SSH and Tailscale; fail2ban.
+- `--tailscale-only-ssh` removes public SSH once Tailscale works.
+
+**Hardened containers** (`docker-compose.yml`)
+- The API runs with a read-only file system and a health check.
+- No container can gain privileges, and logs are rotated (3 × 10 MB).
+- The database has no published port.
+
+**Backups** (`deploy/backup/`)
+- **Nightly backup:** `pg_dump` at 02:00, kept 30 days on the server.
+- **Off-site copy:**
+  - Each dump is encrypted with your **age public key** and copied with rclone to any cloud storage: B2, R2, S3, Google Drive, OneDrive and others.
+  - Copies are kept 30 days, plus one a month for 12 months.
+  - The private key never goes on the server. An unencrypted upload is refused.
+- **Monitoring:**
+  - Each run writes a status file. **Settings › System** and the data check show the last backup, and warn when it is more than 36 hours old, when the off-site copy failed, or when there isn't one.
+  - An optional healthchecks.io ping emails you if a night is missed.
+- **Scripts:**
+  - `scripts/restore-drill.sh` restores the newest backup (or an encrypted off-site one) into a throwaway database and checks the schema, sign-in account, transactions and that every entry balances.
+  - `scripts/restore.sh` restores for real, encrypted files included, after backing up the current data.
+  - `scripts/offsite.sh` lists or fetches off-site copies.
+
+**Updates and recovery**
+- `deploy/update.sh` takes a backup, pulls, rebuilds and waits for the app to answer.
+- Console commands: `reset-2fa` (lost phone) and the new `reset-password`.
+- The guide's troubleshooting table covers a lost phone, a forgotten password, a bad update, a lost server and a full disk.
+
+**Checks in CI**
+- The backup image is built and its tools checked.
+- `docker compose config` validates the compose file.
+- ShellCheck runs on every script.
+
+**Verification**
+- 115 backend tests (2 new: backup status, and password reset from the console).
+- 12 frontend tests.
+- The backup loop was run against a real database:
+  - With a remote and a key: the copy is age-encrypted and decrypts to the same bytes.
+  - With no key: the upload is refused.
+  - With no remote: the status shows "off".
+- A full stack test:
+  - The ports were bound to 127.0.0.1 only, and the API's file system was read-only.
+  - The 10-year sample restored (10,551 transactions).
+  - The restore drill passed on a fresh backup and failed, as it should, on an empty one.
+  - `reset-2fa` worked.
+  - The Settings › System card showed the version, the database size and the backup warning.
+- The backup image itself could not be built in the development sandbox (its package mirror was blocked). CI builds it.
+
+**Important:** the two-factor secret is encrypted with `ENCRYPTION_KEY`. Keep that key, with the age private key, in your password manager. A backup restored on a new server with a different key needs `reset-2fa`.

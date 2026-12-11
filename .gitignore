@@ -9,3 +9,5 @@ node_modules/
 dist/
 *.dump
 .DS_Store
+deploy/offsite/rclone.conf
+age-key.txt
