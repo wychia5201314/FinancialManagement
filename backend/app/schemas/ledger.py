@@ -14,6 +14,31 @@ MoneyOut = Annotated[
 ]
 
 AccountType = Literal["ASSET", "LIABILITY", "EQUITY", "INCOME", "EXPENSE"]
+# Currencies offered for accounts (ISO 4217). Ringgit is the base for every report.
+CURRENCIES = (
+    "MYR",
+    "USD",
+    "SGD",
+    "EUR",
+    "GBP",
+    "AUD",
+    "NZD",
+    "CNY",
+    "HKD",
+    "JPY",
+    "THB",
+    "IDR",
+    "INR",
+    "CHF",
+    "CAD",
+    "TWD",
+    "KRW",
+    "PHP",
+    "VND",
+    "AED",
+)
+Currency = Literal[CURRENCIES]  # type: ignore[valid-type]
+Rate = Annotated[Decimal, Field(gt=0, max_digits=19, decimal_places=8)]
 
 
 def _strip(v: str | None) -> str | None:
@@ -29,8 +54,13 @@ class AccountIn(BaseModel):
     subtype: str = "CATEGORY"
     parent_id: int | None = None
     note: str | None = Field(default=None, max_length=1000)
-    opening_balance: MoneyIn = Decimal(0)
+    opening_balance: MoneyIn = Decimal(0)  # in the account's currency
     opening_date: date | None = None
+    currency: Currency = "MYR"
+    # Ringgit per unit on the opening date, for a foreign-currency opening balance
+    # (taken from the exchange-rate table when not given).
+    opening_rate: Rate | None = None
+    cost_method: Literal["AVERAGE", "FIFO"] = "AVERAGE"
 
     _clean = field_validator("name", "note")(_strip)
 
@@ -42,6 +72,7 @@ class AccountPatch(BaseModel):
     note: str | None = Field(default=None, max_length=1000)
     is_closed: bool | None = None
     sort_order: int | None = None
+    cost_method: Literal["AVERAGE", "FIFO"] | None = None
 
     _clean = field_validator("name", "note")(_strip)
 
@@ -58,14 +89,22 @@ class AccountOut(BaseModel):
     is_closed: bool
     is_system: bool
     sort_order: int
-    balance: MoneyOut
+    balance: MoneyOut  # book value in ringgit
     cleared_balance: MoneyOut
     posting_count: int
+    # In the account's own currency (equal to balance for ringgit accounts).
+    balance_native: MoneyOut
+    cleared_native: MoneyOut
+    # Value today in ringgit: foreign balances at the latest rate, investments at the
+    # latest prices. Equal to balance when nothing needs revaluing.
+    market_value: MoneyOut
+    cost_method: str
 
 
 class PostingIn(BaseModel):
     account_id: int
-    amount: MoneyIn
+    amount: MoneyIn  # ringgit
+    fx_amount: MoneyIn | None = None  # for a foreign-currency account: its own currency
     memo: str | None = Field(default=None, max_length=500)
     # "R" is accepted only when editing a reconciled transaction, for the lines that
     # were already reconciled; reconciling itself is done by the reconciliation wizard.
@@ -91,6 +130,7 @@ class PostingOut(BaseModel):
     id: int
     account_id: int
     amount: MoneyOut
+    fx_amount: MoneyOut | None = None
     memo: str | None
     cleared: str
 

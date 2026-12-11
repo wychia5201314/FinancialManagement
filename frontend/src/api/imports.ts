@@ -7,6 +7,7 @@ export interface QifAccountMap {
   account_id: number | null;
   type?: "ASSET" | "LIABILITY";
   subtype?: string;
+  cost_method?: "AVERAGE" | "FIFO";
 }
 
 export interface QifCategoryMap {
@@ -33,6 +34,9 @@ export interface QifStagedAccount {
   ending_balance: string;
   year_ends: Record<string, string>;
   duplicates: number;
+  holdings?: { security: string; units: string; cost: string }[] | null;
+  cash?: string;
+  cost_method?: "AVERAGE" | "FIFO";
 }
 
 export interface QifStaged {

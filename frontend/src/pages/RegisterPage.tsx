@@ -81,14 +81,22 @@ export function RegisterPage() {
             <Text size="xs" c="dimmed" ta="right">
               Cleared balance
             </Text>
-            <Money value={account.cleared_balance} fz="lg" />
+            <Money value={account.cleared_native} currency={account.currency} fz="lg" />
           </div>
           <div>
             <Text size="xs" c="dimmed" ta="right">
-              Balance
+              {account.subtype === "INVESTMENT" || account.subtype === "PRS" ? "Cash + cost" : "Balance"}
             </Text>
-            <Money value={account.balance} fz="xl" fw={700} />
+            <Money value={account.balance_native} currency={account.currency} fz="xl" fw={700} />
           </div>
+          {account.market_value !== account.balance && (
+            <div>
+              <Text size="xs" c="dimmed" ta="right">
+                {account.currency !== "MYR" && account.subtype !== "INVESTMENT" ? "In ringgit today" : "Market value"}
+              </Text>
+              <Money value={account.market_value} fz="xl" fw={700} c="teal.8" />
+            </div>
+          )}
         </Group>
       </Group>
 

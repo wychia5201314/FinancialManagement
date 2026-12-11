@@ -116,9 +116,15 @@ def net_worth(db: Session, first: date, last: date, interval: str) -> dict[str, 
             .order_by(Account.type, Account.subtype, Account.name)
         )
     ]
+    from app.services.invest import revaluation
+
+    revals = [revaluation(db, e) for e in ends]  # investments and foreign accounts at market
     rows = []
     for a in accounts:
-        values = [balance_at(moves.get(a.id, []), e) for e in ends]
+        values = [
+            balance_at(moves.get(a.id, []), e) + revals[i].get(a.id, ZERO)
+            for i, e in enumerate(ends)
+        ]
         if a.is_closed and all(v == ZERO for v in values):
             continue
         if not moves.get(a.id):
@@ -448,8 +454,11 @@ def ratios(db: Session, year: int, today: date) -> dict[str, Any]:
     moves = _balances_by_day(db, last)
     start_nw = sum((balance_at(m, first - timedelta(days=1)) for m in moves.values()), ZERO)
     assets = liabilities = liquid = ZERO
+    from app.services.invest import revaluation
+
+    reval = revaluation(db, last)
     for aid, m in moves.items():
-        b = balance_at(m, last)
+        b = balance_at(m, last) + reval.get(aid, ZERO)
         a = accounts[aid]
         if a.type == "ASSET":
             assets += b

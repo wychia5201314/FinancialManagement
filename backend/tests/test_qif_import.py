@@ -7,13 +7,14 @@ import pytest
 from sqlalchemy import func, select
 
 from app.importers import qif
-from app.models import Account, AuditLog, Payee, Txn
+from app.models import Account, AuditLog, InvTxn, Payee, Security, Txn
 from app.services import qif_import
 from tests.helpers import enrol, make_user
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SAMPLE = FIXTURES / "sample_quicken_10y.qif"
 EXPECTED = json.loads((FIXTURES / "sample_quicken_10y.expected.json").read_text())
+INVESTMENTS = json.loads((FIXTURES / "sample_quicken_10y.investments.json").read_text())
 
 
 @pytest.fixture
@@ -240,7 +241,15 @@ def test_ten_year_sample_matches_quicken_at_every_year_end(api, db):
     assert staged["date_order"] == "MDY" and staged["date_order_detected"]
     assert staged["counts"]["transfers_unmatched"] == 0
     assert staged["counts"]["transfers_matched"] > 1000
-    assert staged["skipped_sections"]["Investment transactions"] == 2
+    assert staged["counts"]["investment_actions"] > 100
+    assert staged["counts"]["investment_skipped"] == 0
+    assert staged["counts"]["securities"] == 5
+    rak = next(a for a in staged["accounts"] if a["qif_name"] == "Rakuten Trade")
+    assert (
+        rak["in_file"]
+        and rak["holdings"]
+        and batch["options"]["accounts"]["Rakuten Trade"]["subtype"] == "INVESTMENT"
+    )
     # Quicken's category names land in the app's own list where they mean the same thing.
     cats = batch["options"]["categories"]
     names = {a["id"]: a["full_name"] for a in api.get("/api/accounts").json()}
@@ -263,6 +272,20 @@ def test_ten_year_sample_matches_quicken_at_every_year_end(api, db):
         got = balances_on(api, when)
         for name, years in EXPECTED.items():
             assert Decimal(got[name]) == Decimal(years[when]), (name, when)
+
+    # Investments: units, cost and cash at every year end, as Quicken holds them.
+    rak_id = result["account_ids"]["Rakuten Trade"]
+    for when, exp in INVESTMENTS["year_ends"].items():
+        h = api.get("/api/investments/holdings", params={"account_id": rak_id, "date": when}).json()
+        acc = h["accounts"][0]
+        got = {x["symbol"]: {"units": x["units"], "cost": x["cost"]} for x in acc["holdings"]}
+        assert got == exp["holdings"], when
+        assert acc["cash"] == exp["cash"], when
+    acc = api.get(
+        "/api/investments/holdings", params={"account_id": rak_id, "date": "2026-11-30"}
+    ).json()["accounts"][0]
+    assert acc["value"] == INVESTMENTS["market_value"]
+    assert result["prices_imported"] > 500 and result["securities_created"] == 5
 
     # Salary split: one transaction, with EPF, tax and the employer's share.
     salary = api.get(
@@ -298,6 +321,8 @@ def test_ten_year_sample_matches_quicken_at_every_year_end(api, db):
     assert db.scalar(select(func.count()).select_from(Txn)) == 0
     assert db.scalar(select(func.count()).where(Account.import_batch_id.is_not(None))) == 0
     assert db.scalar(select(func.count()).select_from(Payee)) == 0
+    assert db.scalar(select(func.count()).select_from(InvTxn)) == 0
+    assert db.scalar(select(func.count()).select_from(Security)) == 0
     assert api.post(f"/api/imports/{batch['id']}/undo").status_code == 409
 
 

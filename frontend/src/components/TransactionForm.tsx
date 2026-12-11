@@ -17,6 +17,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
+import { api } from "../api/client";
 import { ledgerApi, type Account, type Txn, type TxnInput } from "../api/ledger";
 import { registerLabels } from "../accountKinds";
 import { centsToString, formatAmount, parseCents, toCents, todayMY } from "../lib";
@@ -42,6 +43,8 @@ interface FormState {
   tags: string[];
   split: boolean;
   lines: SplitLine[];
+  rate: string; // ringgit per unit, for a foreign-currency account
+  otherFx: string; // amount in the other account's currency, for a transfer to it
 }
 
 let lineKey = 0;
@@ -60,6 +63,8 @@ function emptyState(): FormState {
     tags: [],
     split: false,
     lines: [blankLine(), blankLine()],
+    rate: "",
+    otherFx: "",
   };
 }
 
@@ -67,7 +72,11 @@ function emptyState(): FormState {
 function stateFromTxn(txn: Txn, accountId: number): FormState {
   const mine = txn.postings.filter((p) => p.account_id === accountId);
   const others = txn.postings.filter((p) => p.account_id !== accountId);
-  const net = mine.reduce((s, p) => s + toCents(p.amount), 0);
+  // Amounts in the account's own currency (fx_amount for a foreign-currency account).
+  const net = mine.reduce((s, p) => s + toCents(p.fx_amount ?? p.amount), 0);
+  const netMyr = mine.reduce((s, p) => s + toCents(p.amount), 0);
+  const foreign = mine.some((p) => p.fx_amount);
+  const rate = foreign && net ? Math.abs(netMyr / net) : 1;
   const direction = net < 0 ? 1 : -1; // split lines are typed as portions of the total
   return {
     date: txn.date,
@@ -86,9 +95,11 @@ function stateFromTxn(txn: Txn, accountId: number): FormState {
             key: ++lineKey,
             accountId: String(p.account_id),
             memo: p.memo ?? "",
-            amount: centsToString(toCents(p.amount) * direction),
+            amount: centsToString(Math.round((toCents(p.amount) * direction) / rate)),
           }))
         : [blankLine(), blankLine()],
+    rate: foreign ? String(Number(rate.toFixed(6))) : "",
+    otherFx: others.length === 1 && others[0].fx_amount ? centsToString(Math.abs(toCents(others[0].fx_amount))) : "",
   };
 }
 
@@ -109,6 +120,21 @@ export function TransactionForm({
   const payees = useQuery({ queryKey: ["payees"], queryFn: ledgerApi.payees });
   const tags = useQuery({ queryKey: ["tags"], queryFn: ledgerApi.tags });
   const labels = registerLabels(account);
+  const fx = account.currency !== "MYR";
+  const byId = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  const otherAcc = !s.split && s.categoryId ? byId.get(Number(s.categoryId)) : undefined;
+  // A transfer into an account in a different currency needs that currency's amount too.
+  const needOtherFx = !!otherAcc && otherAcc.currency !== "MYR" && otherAcc.currency !== account.currency;
+  const lookup = useQuery({
+    queryKey: ["fx-lookup", account.currency, s.date],
+    queryFn: () => api<{ rate: string | null }>(`/fx-rates/lookup?currency=${account.currency}&date=${s.date}`),
+    enabled: fx && /^\d{4}-\d{2}-\d{2}$/.test(s.date),
+  });
+  // Fill the rate from the table for a new transaction (and again after one is recorded).
+  const rateEmpty = s.rate === "";
+  useEffect(() => {
+    if (fx && !editing && lookup.data?.rate) setS((prev) => ({ ...prev, rate: String(Number(lookup.data!.rate)) }));
+  }, [fx, editing, lookup.data, rateEmpty]);
   const locked = editing?.postings.some((p) => p.cleared === "R") ?? false;
 
   useEffect(() => {
@@ -144,8 +170,26 @@ export function TransactionForm({
     if (outC < 0 || inC < 0) return "Enter a positive amount in the right column.";
     const total = inC - outC;
     if (total === 0) return "Enter an amount.";
-    const mine = { account_id: account.id, amount: centsToString(total), memo: null, cleared: (s.cleared ? "C" : "U") as "C" | "U" };
+    const rate = fx ? Number(s.rate.replace(",", "")) : 1;
+    if (fx && !(rate > 0)) return `Enter the exchange rate: ringgit per 1 ${account.currency}.`;
+    const toMyr = (c: number) => Math.round(c * rate);
+    const myrTotal = toMyr(total);
+    if (fx && myrTotal === 0) return "The amount is too small to convert to ringgit.";
+    const mine: TxnInput["postings"][number] = {
+      account_id: account.id,
+      amount: centsToString(myrTotal),
+      fx_amount: fx ? centsToString(total) : null,
+      memo: null,
+      cleared: (s.cleared ? "C" : "U") as "C" | "U",
+    };
     const direction = total < 0 ? 1 : -1;
+    /** The other account's own-currency amount, when it is a foreign-currency account. */
+    const otherFxFor = (accId: number, ownCents: number): string | null | undefined => {
+      const a = byId.get(accId);
+      if (!a || a.currency === "MYR") return null;
+      if (a.currency === account.currency) return centsToString(ownCents);
+      return undefined; // different foreign currency: must be typed
+    };
     let others: TxnInput["postings"];
     if (s.split) {
       const used = s.lines.filter((l) => l.accountId || l.amount || l.memo);
@@ -156,15 +200,26 @@ export function TransactionForm({
         if (c === null || c === 0) return "Every split line needs an amount.";
       }
       if (remaining !== 0) return `The split lines must add up to the total. ${formatAmount(centsToString(remaining ?? 0))} is still unassigned.`;
-      others = used.map((l) => ({
-        account_id: Number(l.accountId),
-        amount: centsToString((parseCents(l.amount) ?? 0) * direction),
-        memo: l.memo.trim() || null,
-        cleared: "U",
-      }));
+      // Each line in ringgit; the last one takes the rounding so the total is exact.
+      let given = 0;
+      others = [];
+      for (const [i, l] of used.entries()) {
+        const own = (parseCents(l.amount) ?? 0) * direction;
+        const myr = i === used.length - 1 ? -myrTotal - given : toMyr(own);
+        given += myr;
+        const lineFx = otherFxFor(Number(l.accountId), own);
+        if (lineFx === undefined) return "A split line can't go to an account in another foreign currency; record that transfer on its own.";
+        others.push({ account_id: Number(l.accountId), amount: centsToString(myr), fx_amount: lineFx, memo: l.memo.trim() || null, cleared: "U" });
+      }
     } else {
       if (!s.categoryId) return "Choose a category, or a transfer account.";
-      others = [{ account_id: Number(s.categoryId), amount: centsToString(-total), memo: null, cleared: "U" }];
+      let otherFx = otherFxFor(Number(s.categoryId), -total);
+      if (otherFx === undefined) {
+        const c = parseCents(s.otherFx);
+        if (!c || c <= 0) return `Enter the amount in ${otherAcc?.currency} that arrived in (or left) ${otherAcc?.name}.`;
+        otherFx = centsToString(total < 0 ? c : -c);
+      }
+      others = [{ account_id: Number(s.categoryId), amount: centsToString(-myrTotal), fx_amount: otherFx, memo: null, cleared: "U" }];
     }
     return {
       date: s.date,
@@ -272,7 +327,7 @@ export function TransactionForm({
           </Group>
           <Group grow align="flex-start" wrap="wrap">
             <TextInput
-              label={labels.out}
+              label={fx ? `${labels.out} (${account.currency})` : labels.out}
               placeholder="0.00"
               inputMode="decimal"
               value={s.outAmount}
@@ -282,7 +337,7 @@ export function TransactionForm({
               styles={{ input: { textAlign: "right" } }}
             />
             <TextInput
-              label={labels.in}
+              label={fx ? `${labels.in} (${account.currency})` : labels.in}
               placeholder="0.00"
               inputMode="decimal"
               value={s.inAmount}
@@ -291,6 +346,29 @@ export function TransactionForm({
               maw={170}
               styles={{ input: { textAlign: "right" } }}
             />
+            {fx && (
+              <TextInput
+                label={`Rate (RM per ${account.currency})`}
+                inputMode="decimal"
+                value={s.rate}
+                disabled={locked}
+                onChange={(e) => set("rate", e.currentTarget.value)}
+                maw={150}
+                description={
+                  net && Number(s.rate) > 0 ? `= RM ${formatAmount(centsToString(Math.round(Math.abs(net) * Number(s.rate))))}` : "From the rate table"
+                }
+              />
+            )}
+            {needOtherFx && (
+              <TextInput
+                label={`Amount in ${otherAcc!.currency}`}
+                inputMode="decimal"
+                value={s.otherFx}
+                onChange={(e) => set("otherFx", e.currentTarget.value)}
+                maw={150}
+                description={`as it shows in ${otherAcc!.name}`}
+              />
+            )}
             <TextInput label="Memo" value={s.memo} onChange={(e) => set("memo", e.currentTarget.value)} miw={200} />
             <TagsInput label="Tags" data={tags.data ?? []} value={s.tags} onChange={(v) => set("tags", v)} clearable miw={180} />
           </Group>

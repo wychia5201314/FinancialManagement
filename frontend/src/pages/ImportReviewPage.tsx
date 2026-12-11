@@ -233,7 +233,7 @@ function QifReview({ batch, accounts }: { batch: QifBatch; accounts: Account[] }
             <Stat label="Transactions" value={s.counts.transactions} />
             <Stat label="Transfers paired" value={s.counts.transfers_matched} />
             <Stat label="Unpaired transfers" value={s.counts.transfers_unmatched} color={s.counts.transfers_unmatched ? "orange" : undefined} />
-            <Stat label="Investment transfers" value={s.counts.investment_transfers} />
+            <Stat label="Investment actions" value={s.counts.investment_actions} />
             <Stat label="Already in ledger" value={s.counts.duplicates} color={s.counts.duplicates ? "orange" : undefined} />
             <Stat label="Uncategorised" value={s.counts.uncategorised} />
             <Stat label="Voids skipped" value={s.counts.voids_skipped} />
@@ -292,6 +292,55 @@ function QifReview({ batch, accounts }: { batch: QifBatch; accounts: Account[] }
                       <Table.Td>{o.accounts[a.qif_name] && accountChoice(a.qif_name, o.accounts[a.qif_name])}</Table.Td>
                     </Table.Tr>
                   ))}
+                  {s.accounts
+                    .filter((a) => a.holdings && a.holdings.length > 0)
+                    .map((a) => (
+                      <Table.Tr key={`${a.qif_name}-holdings`} bg="gray.0">
+                        <Table.Td colSpan={5}>
+                          <Group justify="space-between" align="flex-start">
+                            <div>
+                              <Text size="sm" fw={600}>
+                                {a.qif_name}: holdings after import
+                              </Text>
+                              <Text size="xs" c="dimmed">
+                                Compare with Quicken's Portfolio view (units and cost basis). Cash: {formatAmount(a.cash ?? "0")}
+                              </Text>
+                            </div>
+                            <Select
+                              size="xs"
+                              w={240}
+                              label="Cost of units sold"
+                              data={[
+                                { value: "AVERAGE", label: "Average cost (Malaysian practice)" },
+                                { value: "FIFO", label: "FIFO (Quicken's default)" },
+                              ]}
+                              value={o.accounts[a.qif_name]?.cost_method ?? "AVERAGE"}
+                              disabled={!staged || busy}
+                              allowDeselect={false}
+                              onChange={(v) => v && setOpts.m.mutate({ accounts: { [a.qif_name]: { ...o.accounts[a.qif_name], cost_method: v as "AVERAGE" | "FIFO" } } })}
+                            />
+                          </Group>
+                          <Table fz="xs" verticalSpacing={1} mt={4} maw={560}>
+                            <Table.Thead>
+                              <Table.Tr>
+                                <Table.Th>Security</Table.Th>
+                                <Table.Th ta="right">Units</Table.Th>
+                                <Table.Th ta="right">Cost</Table.Th>
+                              </Table.Tr>
+                            </Table.Thead>
+                            <Table.Tbody>
+                              {a.holdings!.map((h) => (
+                                <Table.Tr key={h.security}>
+                                  <Table.Td>{h.security}</Table.Td>
+                                  <Table.Td ta="right">{Number(h.units).toLocaleString("en-MY", { maximumFractionDigits: 4 })}</Table.Td>
+                                  <Table.Td ta="right">{formatAmount(h.cost)}</Table.Td>
+                                </Table.Tr>
+                              ))}
+                            </Table.Tbody>
+                          </Table>
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
                 </Table.Tbody>
               </Table>
             </ScrollArea>
@@ -460,7 +509,8 @@ function QifDone({ batch, onUndo, undoing }: { batch: QifBatch; onUndo: () => vo
             <Text fw={600}>Check against Quicken</Text>
             <Text size="xs" c="dimmed">
               In Quicken, run Reports › Net Worth & Balances › Account Balances as of 31 Dec of each year, and type the figures in. Each
-              figure should match to the sen.
+              figure should match to the sen. Investment accounts show cash plus cost here (Quicken shows market value); check their
+              units and cost basis against Quicken's Portfolio view on the Investments page instead.
             </Text>
           </div>
           <Group>

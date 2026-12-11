@@ -387,6 +387,232 @@ def build() -> Book:
     return book
 
 
+# ------------------------------------------------------------------ investments
+
+SECURITIES = [
+    # (name, symbol, Quicken type, starting price)
+    ("Malayan Banking Bhd", "MAYBANK", "Stock", 8.60),
+    ("Public Bank Bhd", "PBBANK", "Stock", 4.30),
+    ("Tenaga Nasional Bhd", "TENAGA", "Stock", 13.20),
+    ("Axiata Group Bhd", "AXIATA", "Stock", 4.80),
+    ("Public Ittikal Fund", "PITTIKAL", "Mutual Fund", 0.9500),
+]
+INVEST: dict = {}
+
+
+def simulate_investments(book: Book) -> dict:
+    """The Rakuten Trade register as Quicken writes it, and what it should hold.
+
+    Cash arrives by transfer from CIMB (the XIn mirrors of CIMB's transfers). Shares are
+    bought in board lots of 100; the unit trust in fractional units. Expected holdings
+    use average cost, computed here independently of the app.
+    """
+    rnd = random.Random(42)
+    price = {sym: Decimal(str(p)) for _, sym, _, p in SECURITIES}
+    units: dict[str, Decimal] = {sym: Decimal(0) for _, sym, _, _ in SECURITIES}
+    cost: dict[str, Decimal] = {sym: Decimal(0) for _, sym, _, _ in SECURITIES}
+    records: list[dict] = []
+    prices: list[tuple[str, str, date]] = []
+    cash = Decimal(0)
+    snapshots: dict[str, dict] = {}
+    top_ups = sorted(
+        (e.d, -e.amount)
+        for e in book.regs["CIMB Current"].entries
+        if e.category == "[Rakuten Trade]"
+    )
+    events: list[tuple[date, int, str, object]] = []
+    for d, amt in top_ups:
+        events.append((d, 0, "xin", amt))
+        events.append((d + timedelta(days=2), 1, "buy", None))
+    d = START
+    while d <= END:
+        if d.month in (6, 12) and d.day == 15:
+            events.append((d, 2, "div", None))
+        if d.day == 1:
+            events.append((d, 3, "price", None))
+        d += timedelta(days=1)
+    events += [
+        (date(2019, 5, 20), 2, "split", ("PBBANK", Decimal("1.25"))),
+        (date(2021, 8, 10), 2, "sell", ("MAYBANK", Decimal("0.5"))),
+        (date(2022, 3, 7), 2, "bonus", ("TENAGA", Decimal("0.1"))),
+        (date(2024, 3, 5), 2, "sell", ("AXIATA", Decimal(1))),
+        (date(2020, 11, 30), 2, "fee", Decimal("10.60")),
+    ]
+    year_ends = [date(y, 12, 31) for y in range(START.year, END.year)] + [END]
+    ye = 0
+    for d, _, kind, arg in sorted(events, key=lambda e: (e[0], e[1])):
+        while ye < len(year_ends) and d > year_ends[ye]:
+            snapshots[year_ends[ye].isoformat()] = snapshot(cash, units, cost)
+            ye += 1
+        if d > END:
+            break
+        if kind == "price":
+            for sym in price:
+                step = Decimal(str(rnd.uniform(-0.04, 0.05)))
+                places = Decimal("0.0001") if sym == "PITTIKAL" else Decimal("0.01")
+                price[sym] = max(Decimal("0.20"), (price[sym] * (1 + step)).quantize(places))
+                prices.append((sym, str(price[sym]), d))
+        elif kind == "xin":
+            cash += arg
+            records.append(
+                {
+                    "d": d,
+                    "action": "XIn",
+                    "payee": "Top up Rakuten Trade",
+                    "amount": arg,
+                    "transfer": "CIMB Current",
+                }
+            )
+        elif kind == "buy":
+            name, sym, qtype, _ = SECURITIES[rnd.randrange(len(SECURITIES))]
+            p = price[sym]
+            budget = cash * Decimal("0.9")
+            if qtype == "Mutual Fund":
+                q = (budget / p).quantize(Decimal("0.01"), rounding="ROUND_DOWN")
+                fee = Decimal(0)
+            else:
+                q = Decimal(int(budget / (p * 100)) * 100)
+                if q == 0:
+                    continue
+                fee = max(Decimal("7.00"), (q * p * Decimal("0.0012")).quantize(CENT))
+            total = (q * p + fee).quantize(CENT)
+            cash -= total
+            units[sym] += q
+            cost[sym] += total
+            records.append(
+                {
+                    "d": d,
+                    "action": "Buy",
+                    "security": name,
+                    "price": p,
+                    "qty": q,
+                    "amount": total,
+                    "fee": fee,
+                }
+            )
+        elif kind == "div":
+            for name, sym, qtype, _ in SECURITIES:
+                if units[sym] <= 0:
+                    continue
+                if qtype == "Mutual Fund":
+                    if d.month != 12:
+                        continue
+                    amt = (units[sym] * Decimal("0.035")).quantize(CENT)
+                    p = price[sym]
+                    q = (amt / p).quantize(Decimal("0.01"), rounding="ROUND_DOWN")
+                    amt = (q * p).quantize(CENT)
+                    units[sym] += q
+                    cost[sym] += amt
+                    records.append(
+                        {
+                            "d": d,
+                            "action": "ReinvDiv",
+                            "security": name,
+                            "price": p,
+                            "qty": q,
+                            "amount": amt,
+                        }
+                    )
+                else:
+                    dps = Decimal(str(round(rnd.uniform(0.08, 0.30), 2)))
+                    amt = (units[sym] * dps).quantize(CENT)
+                    cash += amt
+                    records.append(
+                        {
+                            "d": d,
+                            "action": "Div",
+                            "security": name,
+                            "amount": amt,
+                            "memo": f"{dps} sen per share x {units[sym]}",
+                        }
+                    )
+        elif kind == "split":
+            sym, ratio = arg
+            name = next(n for n, s_, _, _ in SECURITIES if s_ == sym)
+            units[sym] *= ratio
+            records.append(
+                {
+                    "d": d,
+                    "action": "StkSplit",
+                    "security": name,
+                    "qty": f"{ratio * 10:f}".rstrip("0").rstrip("."),
+                    "memo": "Bonus issue 1 for 4",
+                }
+            )
+        elif kind == "bonus":
+            sym, rate = arg
+            name = next(n for n, s_, _, _ in SECURITIES if s_ == sym)
+            extra = Decimal(int(units[sym] * rate))
+            if extra:
+                units[sym] += extra
+                records.append(
+                    {
+                        "d": d,
+                        "action": "ShrsIn",
+                        "security": name,
+                        "qty": extra,
+                        "amount": Decimal(0),
+                        "memo": "Bonus issue 1 for 10",
+                    }
+                )
+        elif kind == "sell":
+            sym, part = arg
+            name = next(n for n, s_, _, _ in SECURITIES if s_ == sym)
+            q = (units[sym] * part / 100).to_integral_value(rounding="ROUND_DOWN") * 100
+            if q <= 0:
+                continue
+            p = price[sym]
+            fee = max(Decimal("7.00"), (q * p * Decimal("0.0012")).quantize(CENT))
+            proceeds = (q * p - fee).quantize(CENT)
+            cost_out = (
+                cost[sym]
+                if q == units[sym]
+                else (cost[sym] * q / units[sym]).quantize(CENT, rounding="ROUND_HALF_UP")
+            )
+            units[sym] -= q
+            cost[sym] -= cost_out
+            cash += proceeds
+            records.append(
+                {
+                    "d": d,
+                    "action": "Sell",
+                    "security": name,
+                    "price": p,
+                    "qty": q,
+                    "amount": proceeds,
+                    "fee": fee,
+                }
+            )
+        elif kind == "fee":
+            cash -= arg
+            records.append({"d": d, "action": "MiscExp", "amount": arg, "memo": "Custody fee"})
+    while ye < len(year_ends):
+        snapshots[year_ends[ye].isoformat()] = snapshot(cash, units, cost)
+        ye += 1
+    last = {sym: (p, d) for sym, p, d in prices}
+    value = cash + sum((units[s] * Decimal(last[s][0]) for s in units if units[s] > 0), Decimal(0))
+    return {
+        "records": records,
+        "prices": prices,
+        "expected": {
+            "year_ends": snapshots,
+            "market_value": str(value.quantize(CENT)),
+            "prices": {s: last[s][0] for s in last},
+        },
+    }
+
+
+def snapshot(cash: Decimal, units: dict, cost: dict) -> dict:
+    return {
+        "cash": str(cash.quantize(CENT)),
+        "holdings": {
+            s: {"units": f"{units[s].normalize():f}", "cost": str(cost[s].quantize(CENT))}
+            for s in units
+            if units[s] > 0
+        },
+    }
+
+
 # ------------------------------------------------------------------ writing QIF
 
 
@@ -428,25 +654,32 @@ def write_qif(book: Book) -> str:
         out += [kind, "^"]
     out += ["!Type:Class", "NFamily", "DFamily expenses", "^", "NBusiness", "^"]
     out += ["!Type:Memorized", "KC", "T-149.00", "PUnifi", "LUtilities:Internet", "^"]
+    out.append("!Type:Security")
+    for name, sym, kind, _ in SECURITIES:
+        out += [f"N{name}", f"S{sym}", f"T{kind}", "^"]
     for reg in book.regs.values():
         out += ["!Option:AutoSwitch", "!Account", f"N{reg.name}", f"T{reg.qtype}", "^"]
         if reg.qtype == "Invst":
-            out += [
-                "!Type:Invst",
-                "D3/28'17",
-                "NBuy",
-                "YMaybank",
-                "I8.50",
-                "Q100",
-                "T850.00",
-                "CX",
-                "^",
-                "D6/28'17",
-                "NDiv",
-                "YMaybank",
-                "T25.00",
-                "^",
-            ]
+            out.append("!Type:Invst")
+            for r in INVEST["records"]:
+                out.append(f"D{qdate(r['d'])}")
+                out.append(f"N{r['action']}")
+                for code, key in (("Y", "security"), ("P", "payee"), ("M", "memo")):
+                    if r.get(key):
+                        out.append(f"{code}{r[key]}")
+                if r.get("price") is not None:
+                    out.append(f"I{r['price']}")
+                if r.get("qty") is not None:
+                    out.append(f"Q{r['qty']}")
+                if r.get("amount") is not None:
+                    out += [f"U{qamount(r['amount'])}", f"T{qamount(r['amount'])}"]
+                if r.get("fee"):
+                    out.append(f"O{qamount(r['fee'])}")
+                if r.get("transfer"):
+                    out += [f"L[{r['transfer']}]", f"${qamount(r['amount'])}"]
+                if (END - r["d"]).days > 45:
+                    out.append("CX")
+                out.append("^")
             continue
         out.append(f"!Type:{reg.qtype}")
         for e in sorted(reg.entries, key=lambda e: e.d):
@@ -469,6 +702,9 @@ def write_qif(book: Book) -> str:
                     out.append(f"E{memo}")
                 out.append(f"${qamount(amt)}")
             out.append("^")
+    out.append("!Type:Prices")
+    for sym, price, d in INVEST["prices"]:
+        out += [f'"{sym}",{price},"{qdate(d)}"', "^"]
     return "\r\n".join(out) + "\r\n"
 
 
@@ -489,6 +725,10 @@ def expected(book: Book) -> dict:
 
 def main() -> None:
     book = build()
+    INVEST.update(simulate_investments(book))
+    (HERE / "sample_quicken_10y.investments.json").write_text(
+        json.dumps(INVEST["expected"], indent=2) + "\n"
+    )
     (HERE / "sample_quicken_10y.qif").write_bytes(write_qif(book).encode("cp1252"))
     (HERE / "sample_quicken_10y.expected.json").write_text(
         json.dumps(expected(book), indent=2) + "\n"

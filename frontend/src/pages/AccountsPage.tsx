@@ -9,7 +9,8 @@ import { AccountModal } from "../components/AccountModal";
 import { Money } from "../components/Money";
 import { centsToString, toCents } from "../lib";
 
-const sum = (xs: Account[]) => centsToString(xs.reduce((s, a) => s + toCents(a.balance), 0));
+// Totals use today's value: investments at market, foreign balances at today's rate.
+const sum = (xs: Account[]) => centsToString(xs.reduce((s, a) => s + toCents(a.market_value), 0));
 
 export function AccountsPage() {
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: ledgerApi.accounts });
@@ -101,10 +102,15 @@ export function AccountsPage() {
                       </Text>
                     </Table.Td>
                     <Table.Td ta="right" visibleFrom="sm">
-                      <Money value={a.cleared_balance} size="sm" c="dimmed" />
+                      <Money value={a.cleared_native} currency={a.currency} size="sm" c="dimmed" />
                     </Table.Td>
                     <Table.Td ta="right">
-                      <Money value={a.balance} fw={600} />
+                      <Money value={a.market_value} fw={600} />
+                      {a.currency !== "MYR" && (
+                        <Text size="xs" c="dimmed">
+                          <Money value={a.balance_native} currency={a.currency} size="xs" c="dimmed" />
+                        </Text>
+                      )}
                     </Table.Td>
                   </Table.Tr>
                 ))}

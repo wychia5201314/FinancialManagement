@@ -2,6 +2,7 @@
 
 import calendar
 from datetime import date
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
@@ -27,12 +28,15 @@ from app.schemas.ledger import (
     TxnOut,
 )
 from app.services import ledger
+from app.services.invest import market_values
 from app.services.ledger import Balances
 
 router = APIRouter(prefix="/api", tags=["ledger"], dependencies=[Depends(current_user)])
 
 
-def _account_out(a: Account, names: dict[int, str], bal: Balances) -> AccountOut:
+def _account_out(
+    a: Account, names: dict[int, str], bal: Balances, market: dict[int, Decimal] | None = None
+) -> AccountOut:
     return AccountOut(
         id=a.id,
         name=a.name,
@@ -48,12 +52,17 @@ def _account_out(a: Account, names: dict[int, str], bal: Balances) -> AccountOut
         balance=bal.balance,
         cleared_balance=bal.cleared,
         posting_count=bal.count,
+        balance_native=bal.native if a.currency != "MYR" else bal.balance,
+        cleared_native=bal.cleared_native if a.currency != "MYR" else bal.cleared,
+        market_value=(market or {}).get(a.id, bal.balance),
+        cost_method=a.cost_method,
     )
 
 
 def _one_account_out(db: Session, acc: Account) -> AccountOut:
     names = ledger.full_names(ledger.all_accounts(db))
-    return _account_out(acc, names, ledger.account_balances(db).get(acc.id, Balances()))
+    market = market_values(db, date.today())
+    return _account_out(acc, names, ledger.account_balances(db).get(acc.id, Balances()), market)
 
 
 def txn_out(t: Txn) -> TxnOut:
@@ -78,7 +87,8 @@ def list_accounts(db: Session = Depends(get_db)):
     accounts = ledger.all_accounts(db)
     names = ledger.full_names(accounts)
     balances = ledger.account_balances(db)
-    return [_account_out(a, names, balances.get(a.id, Balances())) for a in accounts]
+    market = market_values(db, date.today())
+    return [_account_out(a, names, balances.get(a.id, Balances()), market) for a in accounts]
 
 
 @router.post("/accounts", response_model=AccountOut, status_code=201)
@@ -138,7 +148,12 @@ def account_register(
         offset=offset,
     )
     return RegisterOut(
-        account=_account_out(acc, names, ledger.account_balances(db).get(acc.id, Balances())),
+        account=_account_out(
+            acc,
+            names,
+            ledger.account_balances(db).get(acc.id, Balances()),
+            market_values(db, date.today()),
+        ),
         rows=[
             RegisterRow(
                 posting_id=line.posting_id,
@@ -279,13 +294,14 @@ def summary(
     last = date(year, mon, calendar.monthrange(year, mon)[1])
     s = ledger.month_summary(db, first, last)
     balances = ledger.account_balances(db, as_of=last)
+    market = market_values(db, last)
     accounts = [
         SummaryAccount(
             id=a.id,
             name=a.name,
             type=a.type,
             subtype=a.subtype,
-            balance=balances.get(a.id, Balances()).balance,
+            balance=market.get(a.id, balances.get(a.id, Balances()).balance),
         )
         for a in ledger.all_accounts(db)
         if a.type in ("ASSET", "LIABILITY") and not a.is_closed

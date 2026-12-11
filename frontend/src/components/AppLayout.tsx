@@ -15,6 +15,7 @@ const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/payees", label: "Payees" },
   { to: "/import", label: "Import" },
   { to: "/rules", label: "Rules" },
+  { to: "/investments", label: "Investments" },
   { to: "/budget", label: "Budget" },
   { to: "/reports", label: "Reports" },
   { to: "/settings", label: "Settings" },
@@ -73,8 +74,8 @@ export function AppLayout() {
                         <Text size="sm" truncate>
                           {a.name}
                         </Text>
-                        <Text size="xs" c={Number(a.balance) < 0 ? "red.7" : "dimmed"} style={{ fontVariantNumeric: "tabular-nums" }}>
-                          {formatAmount(a.balance)}
+                        <Text size="xs" c={Number(a.market_value) < 0 ? "red.7" : "dimmed"} style={{ fontVariantNumeric: "tabular-nums" }}>
+                          {formatAmount(a.market_value)}
                         </Text>
                       </Group>
                     }

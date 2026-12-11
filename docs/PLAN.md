@@ -247,7 +247,7 @@ The UI only shows *one line* in the Visa register: **Lunch, Dining, −25.00**.
 | **2. Quicken migration (banking) + imports** | QIF importer for 10 years of Quicken for Windows banking, card, cash and loan accounts, with staging and review; Malaysian bank CSV templates; duplicate detection; categorisation rules; transfer matching. **Exit criterion: every account balance agrees with Quicken to the sen at each of the 10 year-ends.** | ✅ **Built** (9 Dec 2026). Tested on a synthetic 10-year file; the exit criterion is confirmed when you import your own file |
 | **3. Budgeting + dashboard** | Monthly/annual budget grid, budget vs actual, rollover, sinking funds, dashboard tiles | ✅ **Done** (10 Dec 2026) |
 | **4. Reports** | Net worth, income & expense, cash flow, **LHDN tax-relief summary by YA**, trends, CSV/PDF export | ✅ **Done** (11 Dec 2026) |
-| **5. Investments + multi-currency** | Securities, prices, lots (average cost, as used in Malaysia), dividends, corporate actions, migration of Quicken investment history, USD/SGD accounts and FX rates. **Exit: holdings and cost basis match Quicken.** | 4–5 weeks |
+| **5. Investments + multi-currency** | Securities, prices, lots (average cost, as used in Malaysia), dividends, corporate actions, migration of Quicken investment history, USD/SGD accounts and FX rates. **Exit: holdings and cost basis match Quicken.** | ✅ **Built** (11 Dec 2026). Tested on a synthetic history; the exit check is confirmed with your own file |
 | **6. Controls** | Reconciliation wizard, period lock, integrity report, scheduled transactions | 2 weeks |
 | **7. Go-live on cloud** | VPS provisioning, Tailscale, off-site encrypted backups, tested restore, **1-month parallel run with Quicken** | 1–2 weeks + 1 month parallel |
 | **8. Enhancements** | Loans/amortisation, receipt capture and OCR, PDF statement import, phone PWA | ongoing |
@@ -491,3 +491,69 @@ FinancialManagement/
 - 96 backend tests (11 new): every report against hand-worked figures, CSV output, and tax reliefs. The tax tests cover caps, sub-limits, tags overriding categories, refunds, PRS and SSPN, amounts entered by hand, per-year tables and linking rules.
 - 12 frontend tests.
 - A browser walkthrough of every report on the 10-year sample, a CSV download, the tax screen (an EPF amount entered by hand, a new category link, receipts opened), the print layout and the phone layout.
+
+---
+
+## 14. Phase 5: what was built
+
+**Investments** (migration `0006`, `app/services/invest.py`)
+- **Securities** can be shares, unit trusts, ETFs, REITs, bonds or sukuk. Each has a currency, an exchange and a lot size (100 for Bursa).
+- **Prices** are entered by hand, pasted as "SYMBOL, price, date", or imported from Quicken. Holdings use each security's latest price on or before the day you choose.
+- **Investment transactions:**
+  - buy, sell, dividend (with withholding tax), dividend reinvested, bonus issue
+  - split or consolidation (any ratio), units moved in or out at cost
+  - interest, fee
+- **Cost of units sold** is set per account: **average cost** (the Malaysian practice, and the default) or **FIFO** (oldest units first, Quicken's default).
+  - Every change replays the account's history in date order, so a purchase entered late correctly changes the gain on later sales.
+  - Selling more units than are held on that date is refused.
+- **What reaches the ledger.** Investment accounts are kept at cost, so the book balance is cash plus the cost of holdings. A purchase needs no ledger entry. The ledger gets only:
+  - the realised gain or loss on a sale (to the new **Realised Gains** income category)
+  - dividends (less withholding, posted to **Taxes › Withholding Tax**)
+  - interest and fees
+  - units moved in or out (against Opening Balance Equity)
+- **Market value:**
+  - investment accounts are shown at market value (latest prices) in net worth, the dashboard, the accounts list, reports, financial-health ratios and goals
+  - the book value stays in the ledger
+- **Investments page:**
+  - **Portfolio:** value as of any date, holdings at cost and at market, unrealised gain, cash, allocation by security and by type, and each account's holdings (units, average cost, cost, price, value, gain).
+  - **Transactions:** a form that shows only the fields each action needs, plus edit and delete.
+  - **Securities & prices.**
+  - **Dividends & gains:** per year, with withholding tax and sale proceeds.
+  - **Exchange rates.**
+
+**Foreign currencies**
+- **Accounts can be opened in 20 currencies** (USD, SGD, EUR, GBP, AUD, CNY, HKD, JPY, THB…). Every posting keeps both its amount in the account's own currency and its ringgit amount at that day's rate, so the ledger still balances in ringgit. A database check keeps the two in the same sign.
+- **Exchange rates** are stored as ringgit per unit, for each currency and day: added one at a time or pasted. The latest rate on or before a day is used.
+- **The register of a foreign account:**
+  - shows amounts and balances in its own currency
+  - the entry form prefills the rate from the table and shows the ringgit equivalent
+  - a transfer to an account in another currency asks for the amount in that currency
+  - split lines are converted so that the ringgit total is exact
+- **Values in ringgit.** A foreign account is valued at the latest exchange rate, for both cash and foreign shares. The difference from its book value is the currency revaluation, which appears in net worth and the reports.
+
+**Quicken investment history**
+- **The QIF importer now reads:**
+  - the investment register (`!Type:Invst`): Buy/BuyX, Sell/SellX, Div/DivX, IntInc, ReinvDiv and the other reinvestments, ShrsIn/ShrsOut (a ShrsIn at no cost becomes a bonus issue), StkSplit, MiscExp, capital gain distributions, XIn/XOut and Cash
+  - the security list (`!Type:Security`) and price history (`!Type:Prices`)
+- **Cash movements pair with the bank side** of each transfer, so each is imported once.
+- **Buys and sales use the amount Quicken recorded**, so the cost basis matches to the sen.
+- **The review screen** shows each investment account's holdings after import (units and cost), with the choice of average cost or FIFO.
+- **Undo** also removes the investment transactions and the securities the import created.
+
+**Verification**
+- 104 backend tests (8 new), covering:
+  - average cost against hand-worked figures: a sale, dividend and bonus issue
+  - FIFO, switching method, and a back-dated purchase
+  - overselling, splits and deletes
+  - foreign-currency accounts, transfers and register balances, and rules on foreign amounts
+  - a USD investment with a dividend taxed at source, revalued at a new rate
+- The synthetic 10-year Quicken file now includes a Rakuten Trade register:
+  - 39 cash transfers in and 113 investment actions across 4 Bursa shares and a unit trust (buys with brokerage, dividends, reinvested distributions, sales, a 1-for-4 bonus recorded as a split, a bonus issue, a fee)
+  - month-end prices
+  - expected units, cost and cash at every year end, computed independently
+- **After import, every year end matches** (units, cost to the sen, cash), and so does the market value at the end. All bank, card and loan balances still match at every year end.
+- A browser walkthrough covered:
+  - the holdings preview, the portfolio and a buy
+  - pasted prices and exchange rates
+  - a USD account with a ringgit transfer
+  - dividends and gains, the dashboard, and the phone layout

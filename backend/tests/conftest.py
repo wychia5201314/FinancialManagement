@@ -47,6 +47,7 @@ def _load_seed(filename: str):
 seed_ledger = _load_seed("0002_ledger.py")
 seed_budget = _load_seed("0004_budget.py")
 seed_tax = _load_seed("0005_tax_reliefs.py")
+seed_invest = _load_seed("0006_investments_and_currencies.py")
 
 
 @pytest.fixture(autouse=True)
@@ -58,12 +59,14 @@ def clean_tables() -> Iterator[None]:
                 "TRUNCATE app_user, user_session, recovery_code, audit_log,"
                 " txn_tag, tag, posting, txn, payee, import_rule, csv_profile, import_batch,"
                 " budget_line, budget_setting, goal, tax_relief, tax_relief_map, tax_claim,"
+                " inv_txn, security_price, security, fx_rate,"
                 " account RESTART IDENTITY CASCADE"
             )
         )
         seed_ledger(conn)
         seed_budget(conn)
         seed_tax(conn)
+        seed_invest(conn)
 
 
 @pytest.fixture

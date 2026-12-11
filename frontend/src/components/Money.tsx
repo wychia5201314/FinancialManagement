@@ -2,12 +2,12 @@ import { Text, type TextProps } from "@mantine/core";
 
 import { formatAmount, formatMoney } from "../lib";
 
-/** An amount, red when negative. `symbol` adds "RM". */
-export function Money({ value, symbol = true, ...props }: { value: string; symbol?: boolean } & TextProps) {
+/** An amount, red when negative. `symbol` adds "RM" (or the currency code, e.g. "USD"). */
+export function Money({ value, symbol = true, currency = "MYR", ...props }: { value: string; symbol?: boolean; currency?: string } & TextProps) {
   const negative = Number(value) < 0;
   return (
     <Text component="span" c={negative ? "red.7" : undefined} style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }} {...props}>
-      {symbol ? formatMoney(value) : formatAmount(value)}
+      {symbol ? (currency === "MYR" ? formatMoney(value) : `${currency} ${formatAmount(value)}`) : formatAmount(value)}
     </Text>
   );
 }

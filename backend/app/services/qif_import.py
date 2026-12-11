@@ -16,7 +16,7 @@ split (e.g. a salary split with a line to [EPF]), the split side keeps it.
 
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -25,7 +25,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.importers import qif
-from app.models import Account, ImportBatch, Payee, Posting, Tag, Txn
+from app.models import Account, ImportBatch, Payee, Posting, SecurityPrice, Tag, Txn
 from app.models.ledger import CATEGORY_TYPES, SUBTYPES, txn_tag
 from app.services import audit
 from app.services.ledger import (
@@ -85,6 +85,90 @@ class Normalised:
     phantom_accounts: dict[str, str]  # transfer targets with no register here -> reason
     counts: Counter
     warnings: list[str]
+    # Investment actions: (Quicken account, our action fields), in file order.
+    inv: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+
+
+# Quicken investment actions -> our action (None: cash only, handled as a transfer)
+QUICKEN_ACTIONS = {
+    "buy": "BUY",
+    "sell": "SELL",
+    "div": "DIV",
+    "intinc": "INTEREST",
+    "miscinc": "INTEREST",
+    "cglong": "DIV",
+    "cgmid": "DIV",
+    "cgshort": "DIV",
+    "reinvdiv": "REINVEST",
+    "reinvint": "REINVEST",
+    "reinvlg": "REINVEST",
+    "reinvmd": "REINVEST",
+    "reinvsh": "REINVEST",
+    "shrsin": "SHARES_IN",
+    "shrsout": "SHARES_OUT",
+    "stksplit": "SPLIT",
+    "miscexp": "FEE",
+    "margint": "FEE",
+    "xin": None,
+    "xout": None,
+    "contrib": None,
+    "withdrw": None,
+    "cash": None,
+}
+CAPITAL_GAIN_ACTIONS = {"cglong", "cgmid", "cgshort"}
+
+
+def _inv_action(rec: qif.QifInvTxn) -> tuple[dict[str, Any] | None, Decimal, str | None]:
+    """A Quicken investment line -> (our action fields or None, cash moved in from another
+    account (+) or out to it (-), that account's name)."""
+    raw = rec.action.strip().lower()
+    is_x = raw.endswith("x") and raw[:-1] in QUICKEN_ACTIONS
+    key = raw[:-1] if is_x else raw
+    if key not in QUICKEN_ACTIONS:
+        raise ValueError(rec.action)
+    target, _, _ = qif.split_category(rec.transfer)
+    amount = rec.transfer_amount if rec.transfer_amount is not None else (rec.amount or ZERO)
+    if key in ("xin", "xout", "contrib", "withdrw"):
+        sign = 1 if key in ("xin", "contrib") else -1
+        return None, sign * abs(amount), target
+    if key == "cash":
+        return None, rec.amount or ZERO, None
+    action = QUICKEN_ACTIONS[key]
+    if action not in ("DIV", "INTEREST", "FEE") and not rec.security:
+        raise ValueError(rec.action)  # units with no security named: can't place them
+    qty, price = rec.quantity, rec.price
+    data: dict[str, Any] = {
+        "action": action,
+        "security": rec.security,
+        "memo": rec.memo,
+        "quantity": None,
+        "price": None,
+        "fees": ZERO,
+        "amount": None,
+        "ratio": None,
+        "capital_gain": key in CAPITAL_GAIN_ACTIONS,
+    }
+    total = rec.amount
+    if action in ("BUY", "SELL", "REINVEST"):
+        data.update(quantity=qty, price=price, fees=rec.commission, amount=total)
+        if price is None and qty and total is not None:
+            data["price"] = (total / qty).quantize(Decimal("0.000001"))
+    elif action == "SHARES_IN":
+        if not total:
+            data.update(action="BONUS", quantity=qty)  # free units: a bonus issue
+        else:
+            data.update(quantity=qty, amount=total)
+    elif action == "SHARES_OUT":
+        data.update(quantity=qty)
+    elif action == "SPLIT":
+        data.update(ratio=(qty or Decimal(10)) / 10)  # Quicken writes new-per-old x 10
+    else:  # DIV, INTEREST, FEE
+        data.update(amount=abs(total or ZERO))
+    cash_in = ZERO
+    if is_x and target:
+        # The money came from (BuyX, MiscExpX) or went to (SellX, DivX...) another account.
+        cash_in = abs(amount) if action in ("BUY", "FEE") else -abs(amount)
+    return data, cash_in, target if is_x else None
 
 
 def _warn(warnings: list[str], text: str) -> None:
@@ -94,7 +178,8 @@ def _warn(warnings: list[str], text: str) -> None:
 def normalise(qf: qif.QifFile) -> Normalised:
     counts: Counter = Counter()
     warnings: list[str] = list(qf.warnings)
-    cash = {n for n, a in qf.accounts.items() if not a.is_investment}
+    # Investment accounts with a register in the file take part in transfer pairing too.
+    cash = {n for n, a in qf.accounts.items() if not a.is_investment or a.inv_txns}
     phantom: dict[str, str] = {}
     txns: list[NTxn] = []
     order = 0
@@ -158,13 +243,54 @@ def normalise(qf: qif.QifFile) -> Normalised:
             )
             order += 1
 
+    inv: list[tuple[str, dict[str, Any]]] = []
+    for acc in qf.accounts.values():
+        for rec in acc.inv_txns:
+            assert rec.when is not None  # noqa: S101 - parse() sets dates unless it reported a conflict
+            try:
+                data, moved, target = _inv_action(rec)
+            except ValueError:
+                counts["investment_skipped"] += 1
+                _warn(
+                    warnings,
+                    f"{acc.name}, {rec.when:%d/%m/%Y}: Quicken action {rec.action!r} is not "
+                    "imported; check this holding.",
+                )
+                continue
+            if data is not None:
+                data["trade_date"] = rec.when
+                inv.append((acc.name, data))
+                counts["investment_actions"] += 1
+            if moved != ZERO and target != acc.name:
+                kind = "acct" if target else "uncat"
+                txns.append(
+                    NTxn(
+                        account=acc.name,
+                        when=rec.when,
+                        amount=moved,
+                        cleared=rec.cleared,
+                        payee=rec.payee or ("Transfer" if target else "Cash adjustment"),
+                        memo=rec.memo,
+                        number=None,
+                        lines=[Line(kind, target, moved, None, None)],
+                        order=order,
+                    )
+                )
+                order += 1
+                if target and target not in cash:
+                    known = qf.accounts.get(target)
+                    phantom[target] = (
+                        "investment" if known and known.is_investment else "not in file"
+                    )
+
     _pair_transfers(txns, cash, counts, warnings)
     for name, reason in phantom.items():
         if reason == "investment":
             _warn(
                 warnings,
-                f"{name!r} is an investment account. Its holdings arrive in Phase 5; for now "
-                "the transfers in and out of it are kept, in an investment account here.",
+                f"{name!r} is an investment account with no register in this file; the "
+                "transfers in and out of it are kept. Export it from Quicken to bring its "
+                "holdings.",
             )
         else:
             _warn(
@@ -172,7 +298,7 @@ def normalise(qf: qif.QifFile) -> Normalised:
                 f"Transfers go to {name!r}, which has no register in this file. "
                 "It will be created as an account so the other side balances.",
             )
-    return Normalised([t for t in txns if not t.dropped], phantom, counts, warnings)
+    return Normalised([t for t in txns if not t.dropped], phantom, counts, warnings, inv)
 
 
 def _pair_transfers(txns: list[NTxn], cash: set[str], counts: Counter, warnings: list) -> None:
@@ -456,7 +582,7 @@ def suggest_options(db: Session, qf: qif.QifFile, n: Normalised) -> dict[str, An
 def _all_account_names(qf: qif.QifFile, n: Normalised) -> list[tuple[str, str]]:
     seen: dict[str, str] = {}
     for name, acc in qf.accounts.items():
-        if not acc.is_investment and acc.txns:
+        if (not acc.is_investment and acc.txns) or acc.inv_txns:
             seen[name] = acc.qtype
     for name, reason in n.phantom_accounts.items():
         if name not in seen:
@@ -505,6 +631,69 @@ def _duplicates(
     return dup, dict(per_account)
 
 
+def _transient_inv(n: Normalised, name: str) -> tuple[list[Any], dict[str, int]]:
+    """The account's investment actions as unsaved InvTxn objects (for previews)."""
+    from app.models import InvTxn
+
+    sec_ids: dict[str, int] = {}
+    out = []
+    for i, (acct, d) in enumerate(n.inv, start=1):
+        if acct != name:
+            continue
+        sid = None
+        if d.get("security"):
+            sid = sec_ids.setdefault(d["security"], len(sec_ids) + 1)
+        out.append(
+            InvTxn(
+                id=i,
+                security_id=sid,
+                action=d["action"],
+                trade_date=d["trade_date"],
+                quantity=d["quantity"],
+                price=d["price"],
+                fees=d["fees"] or ZERO,
+                amount=d["amount"],
+                ratio=d["ratio"],
+            )
+        )
+    return out, sec_ids
+
+
+def preview_investments(
+    n: Normalised, name: str, method: str, moves: list[tuple[date, Decimal]], years: list[int]
+) -> dict[str, Any]:
+    """Book balance (cash + cost) at each year end, and the holdings at the end."""
+    from app.services import invest
+
+    txns, sec_ids = _transient_inv(n, name)
+    names = {v: k for k, v in sec_ids.items()}
+    _, effects = invest.run(txns, method)
+
+    def book(cutoff: date) -> tuple[Decimal, dict[int, Any]]:
+        pos, _ = invest.run(txns, method, cutoff)
+        cash = sum((a for d, a in moves if d <= cutoff), ZERO) + sum(
+            (effects[t.id].cash for t in txns if t.trade_date <= cutoff), ZERO
+        )
+        return cash, pos
+
+    year_ends = {}
+    for y in years:
+        cash, pos = book(date(y, 12, 31))
+        year_ends[f"{y}-12-31"] = str(cash + sum((p.cost for p in pos.values()), ZERO))
+    last = max([t.trade_date for t in txns] + [d for d, _ in moves] or [date.today()])
+    cash, pos = book(last)
+    return {
+        "year_ends": year_ends,
+        "cash": str(cash),
+        "holdings": [
+            {"security": names[sid], "units": invest._u(p.units), "cost": str(p.cost)}
+            for sid, p in sorted(pos.items(), key=lambda kv: names[kv[0]])
+            if p.units > 0
+        ],
+        "ending_balance": str(cash + sum((p.cost for p in pos.values()), ZERO)),
+    }
+
+
 def build_summary(db: Session, batch: ImportBatch) -> dict[str, Any]:
     qf = _parse(batch)
     if qf.date_order_conflict:
@@ -529,21 +718,35 @@ def build_summary(db: Session, batch: ImportBatch) -> dict[str, Any]:
     for name, qtype in _all_account_names(qf, n):
         mv = moves.get(name, [])
         src = qf.accounts.get(name)
-        dates = [d for d, _ in mv]
-        accounts_out.append(
-            {
-                "qif_name": name,
-                "qif_type": qtype,
-                "description": src.description if src else None,
-                "in_file": bool(src and not src.is_investment),
-                "txn_count": len(src.txns) if src and not src.is_investment else 0,
-                "first_date": min(dates).isoformat() if dates else None,
-                "last_date": max(dates).isoformat() if dates else None,
-                "ending_balance": str(sum((a for _, a in mv), ZERO)),
-                "year_ends": year_end_balances(mv, years),
-                "duplicates": dup_counts.get(name, 0),
-            }
-        )
+        dates = [d for d, _ in mv] + [t.when for t in (src.inv_txns if src else []) if t.when]
+        row = {
+            "qif_name": name,
+            "qif_type": qtype,
+            "description": src.description if src else None,
+            "in_file": bool(src and (not src.is_investment or src.inv_txns)),
+            "txn_count": (len(src.txns) + len(src.inv_txns)) if src else 0,
+            "first_date": min(dates).isoformat() if dates else None,
+            "last_date": max(dates).isoformat() if dates else None,
+            "ending_balance": str(sum((a for _, a in mv), ZERO)),
+            "year_ends": year_end_balances(mv, years),
+            "duplicates": dup_counts.get(name, 0),
+            "holdings": None,
+        }
+        if src and src.inv_txns:
+            method = (opts["accounts"].get(name) or {}).get("cost_method", "AVERAGE")
+            try:
+                preview = preview_investments(n, name, method, mv, years)
+            except LedgerError as e:
+                n.warnings.append(f"{name}: {e}")
+            else:
+                row.update(
+                    year_ends=preview["year_ends"],
+                    ending_balance=preview["ending_balance"],
+                    holdings=preview["holdings"],
+                    cash=preview["cash"],
+                    cost_method=method,
+                )
+        accounts_out.append(row)
 
     usage = _used_categories(n)
     categories_out = [
@@ -585,6 +788,10 @@ def build_summary(db: Session, batch: ImportBatch) -> dict[str, Any]:
             "splits_fixed": n.counts["splits_fixed"],
             "uncategorised": n.counts["uncategorised"],
             "new_payees": len(payees - known),
+            "investment_actions": n.counts["investment_actions"],
+            "investment_skipped": n.counts["investment_skipped"],
+            "securities": len({d["security"] for _, d in n.inv if d.get("security")}),
+            "prices": len(qf.prices),
         },
         "warnings": warnings,
     }
@@ -596,13 +803,16 @@ def stage(db: Session, filename: str, data: bytes, user_id: int) -> ImportBatch:
         qf = qif.parse(text)
     except qif.QifError as e:
         raise LedgerError(str(e)) from e
-    if not any(a.txns for a in qf.accounts.values() if not a.is_investment):
+    if not any(a.txns or a.inv_txns for a in qf.accounts.values()):
         raise LedgerError("The file has no bank, cash, card or other-account transactions.")
     batch = ImportBatch(kind="QIF", filename=filename[:255], raw_text=text, status="STAGED")
     if qf.date_order_conflict:
         batch.options = {"date_order": None, "accounts": {}, "categories": {}}
     else:
-        batch.options = suggest_options(db, qf, normalise(qf))
+        n = normalise(qf)
+        if not n.txns and not n.inv:
+            raise LedgerError("The file has no transactions this app can import.")
+        batch.options = suggest_options(db, qf, n)
     batch.staged = build_summary(db, batch)
     db.add(batch)
     db.flush()
@@ -634,6 +844,8 @@ def _check_options(db: Session, opts: dict[str, Any]) -> None:
             a = accounts.get(o.get("account_id"))
             if a is None or a.type not in ("ASSET", "LIABILITY") or a.system_code:
                 raise LedgerError(f"{name}: choose one of your accounts to import into.")
+        if o.get("cost_method") not in (None, "AVERAGE", "FIFO"):
+            raise LedgerError(f"{name}: the cost method is AVERAGE or FIFO.")
         if action == "create":
             type_, subtype = o.get("type"), o.get("subtype")
             if type_ not in ("ASSET", "LIABILITY") or subtype not in SUBTYPES[type_]:
@@ -752,6 +964,7 @@ def commit(db: Session, batch_id: int, user_id: int) -> ImportBatch:
                 currency="MYR",
                 note=(src.description if src else None) or "Imported from Quicken",
                 import_batch_id=batch.id,
+                cost_method=o.get("cost_method") or "AVERAGE",
             )
             db.add(acc)
             db.flush()
@@ -882,9 +1095,12 @@ def commit(db: Session, batch_id: int, user_id: int) -> ImportBatch:
             if usage:
                 p.default_account_id = usage.most_common(1)[0][0]
 
+    inv_result = _commit_investments(db, batch, qf, n, account_ids, opts)
+
     batch.status = "COMMITTED"
     batch.committed_at = datetime.now(UTC)
     batch.result = {
+        **inv_result,
         "transactions": imported,
         "duplicates_skipped": skipped_dups,
         "skipped_account_txns": skipped_accounts,
@@ -905,6 +1121,114 @@ def commit(db: Session, batch_id: int, user_id: int) -> ImportBatch:
     return batch
 
 
+SECURITY_KINDS = {
+    "stock": "SHARE",
+    "mutual fund": "UNIT_TRUST",
+    "etf": "ETF",
+    "bond": "BOND",
+    "reit": "REIT",
+    "cd": "OTHER",
+    "option": "OTHER",
+}
+
+
+def _commit_investments(
+    db: Session,
+    batch: ImportBatch,
+    qf: qif.QifFile,
+    n: Normalised,
+    account_ids: dict[str, int | None],
+    opts: dict[str, Any],
+) -> dict[str, Any]:
+    """Securities, prices and investment actions; then the ledger entries they imply."""
+    from app.models import InvTxn, Security
+    from app.services import invest
+
+    wanted = [(a, d) for a, d in n.inv if account_ids.get(a)]
+    if not wanted and not qf.prices:
+        return {}
+    by_symbol = {s.symbol.upper(): s for s in db.scalars(select(Security))}
+    by_name = {s.name.lower(): s for s in by_symbol.values()}
+    created: list[int] = []
+
+    def security(name: str, currency: str) -> Security:
+        info = qf.securities.get(name)
+        symbol = (info.symbol if info and info.symbol else name).upper().replace(" ", "")[:32]
+        sec = by_symbol.get(symbol) or by_name.get(name.lower())
+        if sec is None:
+            kind = SECURITY_KINDS.get(((info.kind if info else "") or "").lower(), "OTHER")
+            sec = Security(
+                symbol=symbol,
+                name=name[:200],
+                kind=kind,
+                currency=currency,
+                lot_size=100 if kind == "SHARE" else 1,
+                note="Imported from Quicken",
+            )
+            db.add(sec)
+            db.flush()
+            created.append(sec.id)
+            by_symbol[symbol] = sec
+            by_name[name.lower()] = sec
+        return sec
+
+    gains = system_account(db, "REALISED_GAINS").id
+    touched: set[int] = set()
+    for acct_name, d in wanted:
+        aid = account_ids[acct_name]
+        acc = db.get(Account, aid)
+        if acc.type != "ASSET" or acc.subtype not in invest.INVESTMENT_SUBTYPES:
+            raise LedgerError(
+                f"{acct_name!r} has investment transactions: import it into an investment "
+                "account (create new, or choose an existing investment account)."
+            )
+        sec = security(d["security"], acc.currency) if d.get("security") else None
+        db.add(
+            InvTxn(
+                account_id=aid,
+                security_id=sec.id if sec else None,
+                action=d["action"],
+                trade_date=d["trade_date"],
+                quantity=d["quantity"],
+                price=d["price"],
+                fees=d["fees"] or ZERO,
+                amount=d["amount"],
+                ratio=d["ratio"],
+                category_id=gains if d.get("capital_gain") else None,
+                memo=d["memo"],
+                import_batch_id=batch.id,
+            )
+        )
+        touched.add(aid)
+    db.flush()
+    for aid in touched:
+        try:
+            invest.recompute_account(db, aid)
+        except LedgerError as e:
+            name = next(k for k, v in account_ids.items() if v == aid)
+            raise LedgerError(f"{name}: {e}") from e
+    prices = []
+    for sym, price, _raw, when in qf.prices:
+        sec = by_symbol.get(sym.upper().replace(" ", "")) or by_name.get(sym.lower())
+        if sec is None or when is None:
+            continue
+        prices.append((sec.id, when, price))
+    existing = (
+        set(db.execute(select(SecurityPrice.security_id, SecurityPrice.price_date)).all())
+        if prices
+        else set()
+    )
+    fresh = list({(s, w): (s, w, p) for s, w, p in prices if (s, w) not in existing}.values())
+    if fresh:
+        invest.set_prices(db, fresh)
+    return {
+        "investment_actions": len(wanted),
+        "securities_created": len(created),
+        "security_ids": created,
+        "prices_imported": len(fresh),
+    }
+
+
 # --------------------------------------------------------------------------- undo
 
 
@@ -912,6 +1236,9 @@ def undo(db: Session, batch_id: int, user_id: int) -> ImportBatch:
     batch = get_batch(db, batch_id)
     if batch.status != "COMMITTED":
         raise LedgerError("Only a committed import can be undone.", 409)
+    from app.services.invest import delete_batch_inv_txns
+
+    inv_removed = delete_batch_inv_txns(db, batch.id)
     txn_ids = select(Txn.id).where(Txn.import_batch_id == batch.id)
     db.execute(delete(txn_tag).where(txn_tag.c.txn_id.in_(txn_ids)))
     db.execute(delete(Posting).where(Posting.txn_id.in_(txn_ids)))
@@ -948,6 +1275,14 @@ def undo(db: Session, batch_id: int, user_id: int) -> ImportBatch:
             removed_accounts += 1
             progress = True
     kept_accounts = len(created)
+    from app.models import InvTxn, Security
+
+    removed_securities = 0
+    for sid in (batch.result or {}).get("security_ids", []):
+        sec = db.get(Security, sid)
+        if sec is not None and not db.scalar(select(func.count()).where(InvTxn.security_id == sid)):
+            db.delete(sec)
+            removed_securities += 1
     removed_payees = db.execute(
         delete(Payee).where(
             Payee.import_batch_id == batch.id,
@@ -968,6 +1303,8 @@ def undo(db: Session, batch_id: int, user_id: int) -> ImportBatch:
             "accounts_removed": removed_accounts,
             "accounts_kept": kept_accounts,
             "payees_removed": removed_payees,
+            "investment_actions_removed": inv_removed,
+            "securities_removed": removed_securities,
         },
     }
     audit.record(

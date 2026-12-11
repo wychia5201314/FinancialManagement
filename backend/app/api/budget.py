@@ -143,7 +143,8 @@ def list_goals(db: Session = Depends(get_db), _user: User = Depends(current_user
     balances = account_balances(db)
     avg = budget.average_monthly_spending(db, today)
     goals = db.scalars(select(Goal).order_by(Goal.is_archived, Goal.id))
-    return [budget.goal_status(db, g, today, balances, avg) for g in goals]
+    market = budget._market_values(db, today)
+    return [budget.goal_status(db, g, today, balances, avg, market) for g in goals]
 
 
 @router.post("/goals", status_code=201)
