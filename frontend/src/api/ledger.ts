@@ -41,6 +41,7 @@ export interface Txn {
   status: "POSTED" | "VOID";
   tags: string[];
   postings: Posting[];
+  attachments?: number;
 }
 
 export interface TxnInput {

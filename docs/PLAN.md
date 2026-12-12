@@ -250,7 +250,7 @@ The UI only shows *one line* in the Visa register: **Lunch, Dining, −25.00**.
 | **5. Investments + multi-currency** | Securities, prices, lots (average cost, as used in Malaysia), dividends, corporate actions, migration of Quicken investment history, USD/SGD accounts and FX rates. **Exit: holdings and cost basis match Quicken.** | ✅ **Built** (11 Dec 2026). Tested on a synthetic history; the exit check is confirmed with your own file |
 | **6. Controls** | Reconciliation wizard, period lock, integrity report, scheduled transactions | ✅ **Done** (11 Dec 2026) |
 | **7. Go-live on cloud** | VPS provisioning, Tailscale, off-site encrypted backups, tested restore, **1-month parallel run with Quicken** | 🟡 **Prepared** (11 Dec 2026): server setup, backups and the guide are built. Renting the server, importing your data and the parallel run are your steps, in [GO-LIVE.md](GO-LIVE.md) |
-| **8. Enhancements** | Loans/amortisation, receipt capture and OCR, PDF statement import, phone PWA | ongoing |
+| **8. Enhancements** | Loans/amortisation, receipt capture and OCR, PDF statement import, phone PWA | ✅ **Built** (12 Dec 2026). PDF layouts are tested on made-up statements; check your own banks' PDFs on first import |
 
 \*Estimates are for steady part-time review cycles. The app is usable for daily entry after Phase 3. Quicken can be retired after Phase 7.
 
@@ -704,3 +704,67 @@ Asked for after Phase 7: track how the shares move each day without entering pri
 - A browser check on the 10-year sample:
   - The real feed couldn't be reached from the development sandbox. The page reported each symbol's error correctly.
   - A simulated feed then filled a year of prices, and the portfolio, dashboard and security screens showed the day's change.
+
+## 18. Phase 8: what was built
+
+**Loans** (`app/services/loans.py`, migration `0009`, Loans page)
+- **Loan terms per account.** Each loan, home loan, hire-purchase or study-loan account can have terms: amount, rate, term, first instalment, the bank's stated instalment (optional), the account it is paid from and the interest category.
+- **Two methods, as Malaysian lenders use them:**
+  - **Reducing balance:** home and personal loans. Interest is charged on what is still owed, at monthly rest (rate ÷ 12) or daily rest (balance × rate × days ÷ 365, which most home loans use).
+  - **Flat rate:** hire purchase under the Hire-Purchase Act 1967, and PTPTN. Total interest = amount × rate × years, spread by the **Rule of 78**, which also gives the early-settlement rebate.
+- **Schedules:**
+  - The original schedule, and a projection from what is owed now.
+  - Payoff date, interest paid (in total and this year) and interest still to pay.
+  - For flat-rate loans, an estimate of the settlement amount today.
+- **Instalments.**
+  - **Record an instalment** splits it into principal and interest from the actual balance, so extra payments are reflected.
+  - The next instalment is the one after the last paid, so an overdue month shows as due.
+- **Rate changes** (after an OPR change) either keep the end date or take the bank's new instalment.
+- **What-if:** extra each month or a one-off payment, with the months and interest saved.
+- **Schedule:** a loan can go on the scheduled transactions (reminder or automatic). Each instalment is split when it is recorded.
+
+**Receipts** (`app/services/receipts.py`, migration `0010`, Receipts page)
+- **Storage.**
+  - Photos and PDFs are stored in the database, so the nightly encrypted, off-site backup includes them.
+  - Photos are shrunk to about 2000 px in the browser before upload.
+  - Only JPEG, PNG, WebP and PDF are accepted (checked by their content), up to 10 MB.
+  - Files are served with `nosniff` and, for images, a sandboxing CSP.
+- **Reading.**
+  - Tesseract (English and Malay) reads photos **on the server**: receipts are never sent to an outside service. PDF e-receipts are read from their own text.
+  - The reader finds the merchant (an existing payee first), the date (day first, in English or Malay month names) and the total (grand total, amount due, JUMLAH…; never the subtotal, tax, cash or change).
+- **Inbox:**
+  - unsorted receipts with the transactions of the same amount within 4 days, to attach with one click;
+  - or **New transaction** prefilled from the receipt, with the payee's usual category.
+- **On transactions:** a Receipts box in the transaction form, and a paperclip in the register.
+
+**Phone app (PWA)**
+- **Installable** from the browser, with a manifest and icons. A service worker caches only the app itself, never data from `/api`.
+- **Capture** page: a big *Photo of receipt* button (the camera opens) or *Type it in*. The last account used is remembered.
+- **Offline:** the app opens without signal. Entries and their photos wait on the phone (IndexedDB) and are sent when it reconnects. Signing out clears what the device kept for this.
+
+**PDF statements** (`app/services/pdf_statement.py`)
+- **Reading.** The text is read with its layout (pdfminer). Lines that start with a date and carry amounts become rows, and wrapped descriptions are joined.
+- **Money in or out** comes from, in order:
+  1. the printed sign: `+`/`-`, `CR`/`DR`, brackets;
+  2. the change in the running balance;
+  3. the column the amount sits in, learnt from rows already settled.
+
+  Plain amounts on a card statement are charges. Anything left is marked as guessed.
+- **Dates without a year** (`02 DEC`, `02/12`) take it from the statement date, rolling back across the new year.
+- **Checks and privacy.**
+  - Rows are checked against the statement's opening and closing balance, and the result is shown in green or as a warning.
+  - Password-protected e-statements are opened with the password given at upload. Neither the PDF nor the password is stored, only the rows.
+- **Same pipeline.** The rows go through the same review, duplicate check, rules, transfer matching and undo as CSV statements.
+
+**Verification**
+- 140 backend tests (25 new), covering:
+  - loan maths checked against the annuity formula and the Rule of 78
+  - instalment splits, rate changes, hire purchase, what-if and loan schedules
+  - receipt parsing of supermarket, petrol and hawker receipts, plus a real Tesseract read of a generated photo
+  - upload checks and linking
+  - three PDF statement layouts (signed amounts, debit and credit columns, a card statement without years), a password-protected PDF and a non-statement
+- A browser walkthrough on the 10-year sample:
+  - the housing loan was set up from its register, and the December instalment was split and recorded;
+  - three receipts were read correctly (supermarket, petrol, electricity bill PDF), one attached to its card transaction and one turned into a transaction;
+  - the phone app was installed and tested on an emulated iPhone: photo capture, an entry made offline and sent on reconnecting;
+  - a password-protected PDF statement was imported with its balance check passing.

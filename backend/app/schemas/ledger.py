@@ -144,6 +144,7 @@ class TxnOut(BaseModel):
     status: str
     tags: list[str]
     postings: list[PostingOut]
+    attachments: int = 0
 
 
 class RegisterRow(BaseModel):

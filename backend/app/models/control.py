@@ -71,3 +71,5 @@ class Schedule(TimestampMixin, Base):
     remind_days: Mapped[int] = mapped_column(default=7)
     is_active: Mapped[bool] = mapped_column(default=True)
     last_posted: Mapped[date | None]
+    # A loan instalment: each one is split into principal and interest when recorded.
+    loan_id: Mapped[int | None] = mapped_column(ForeignKey("loan.id", ondelete="CASCADE"))

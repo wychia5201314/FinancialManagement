@@ -11,6 +11,9 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { ImportPage } from "./pages/ImportPage";
 import { ImportReviewPage } from "./pages/ImportReviewPage";
 import { InvestmentsPage } from "./pages/InvestmentsPage";
+import { CapturePage } from "./pages/CapturePage";
+import { LoansPage } from "./pages/LoansPage";
+import { ReceiptsPage } from "./pages/ReceiptsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { PayeesPage } from "./pages/PayeesPage";
 import { ReconcilePage } from "./pages/ReconcilePage";
@@ -51,6 +54,10 @@ export function App() {
         <Route path="payees" element={<PayeesPage />} />
         <Route path="budget" element={<BudgetPage />} />
         <Route path="investments" element={<InvestmentsPage />} />
+        <Route path="capture" element={<CapturePage />} />
+        <Route path="receipts" element={<ReceiptsPage />} />
+        <Route path="loans" element={<LoansPage />} />
+        <Route path="loans/:loanId" element={<LoansPage />} />
         <Route path="import" element={<ImportPage />} />
         <Route path="import/:batchId" element={<ImportReviewPage />} />
         <Route path="rules" element={<RulesPage />} />

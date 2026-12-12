@@ -601,6 +601,8 @@ function QifDone({ batch, onUndo, undoing }: { batch: QifBatch; onUndo: () => vo
 type RowChoice = { include?: boolean; payee?: string; account_id?: number };
 
 function CsvReview({ batch, accounts }: { batch: CsvBatch; accounts: Account[] }) {
+  // A PDF statement was read into fixed columns: nothing to map.
+  const fromPdf = /\.pdf$/i.test(batch.filename);
   const navigate = useNavigate();
   const s = batch.staged;
   const staged = batch.status === "STAGED";
@@ -679,7 +681,7 @@ function CsvReview({ batch, accounts }: { batch: CsvBatch; accounts: Account[] }
       )}
       {batch.status === "UNDONE" && <Alert color="gray">This import was undone.</Alert>}
 
-      {staged && (
+      {staged && !fromPdf && (
         <Card withBorder>
           <Text fw={600} mb="xs">
             Columns
@@ -769,13 +771,20 @@ function CsvReview({ batch, accounts }: { batch: CsvBatch; accounts: Account[] }
         </Card>
       )}
 
-      {s.warnings.length > 0 && (
+      {s.warnings.filter((w) => w.startsWith("Checked:")).map((w) => (
+        <Alert color="green" key={w}>
+          {w}
+        </Alert>
+      ))}
+      {s.warnings.some((w) => !w.startsWith("Checked:")) && (
         <Alert color="orange">
-          {s.warnings.map((w, i) => (
-            <Text size="sm" key={i}>
-              {w}
-            </Text>
-          ))}
+          {s.warnings
+            .filter((w) => !w.startsWith("Checked:"))
+            .map((w, i) => (
+              <Text size="sm" key={i}>
+                {w}
+              </Text>
+            ))}
         </Alert>
       )}
 

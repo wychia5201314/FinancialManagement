@@ -626,7 +626,13 @@ def post_schedule(db: Session, sid: int, user_id: int, when: date | None = None)
     s = get_schedule(db, sid)
     if not s.is_active:
         raise LedgerError("This schedule has ended.", 409)
-    txn = create_txn(db, _template_txn(s.template, when or s.next_date), user_id)
+    if s.loan_id is not None:
+        from app.services import loans
+
+        loan = loans.get_loan(db, s.loan_id)
+        txn = loans.record_payment(db, loan, when or s.next_date, user_id)
+    else:
+        txn = create_txn(db, _template_txn(s.template, when or s.next_date), user_id)
     s.last_posted = txn.txn_date
     _step(s)
     db.flush()

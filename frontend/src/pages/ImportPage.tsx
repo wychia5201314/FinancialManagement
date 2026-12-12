@@ -1,8 +1,9 @@
-import { Alert, Anchor, Badge, Button, Card, FileInput, Group, List, Select, Stack, Table, Tabs, Text, Title } from "@mantine/core";
+import { Alert, Anchor, Badge, Button, Card, FileInput, Group, List, PasswordInput, Select, Stack, Table, Tabs, Text, Title } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+import { ApiError } from "../api/client";
 import { importsApi, type BatchListItem } from "../api/imports";
 import { ledgerApi } from "../api/ledger";
 import { isMoneyAccount } from "../accountKinds";
@@ -27,7 +28,7 @@ export function ImportPage() {
       <Tabs defaultValue="qif" keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="qif">Quicken (QIF)</Tabs.Tab>
-          <Tabs.Tab value="csv">Bank statement (CSV)</Tabs.Tab>
+          <Tabs.Tab value="csv">Bank statement (CSV or PDF)</Tabs.Tab>
           <Tabs.Tab value="history">History</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="qif" pt="md">
@@ -91,10 +92,19 @@ function CsvUpload() {
   const [file, setFile] = useState<File | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [profileId, setProfileId] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const isPdf = !!file && /\.pdf$/i.test(file.name);
   const upload = useMutation({
-    mutationFn: () => importsApi.uploadCsv(file!, Number(accountId), profileId ? Number(profileId) : null),
-    onSuccess: (b) => navigate(`/import/${b.id}`),
+    mutationFn: () =>
+      isPdf
+        ? importsApi.uploadPdf(file!, Number(accountId), password)
+        : importsApi.uploadCsv(file!, Number(accountId), profileId ? Number(profileId) : null),
+    onSuccess: (b) => {
+      setPassword("");
+      navigate(`/import/${b.id}`);
+    },
   });
+  const needsPassword = isPdf && upload.error instanceof ApiError && upload.error.status === 422;
   const options = (accounts.data ?? [])
     .filter((a) => isMoneyAccount(a) && !a.is_closed)
     .map((a) => ({ value: String(a.id), label: a.name }));
@@ -102,7 +112,9 @@ function CsvUpload() {
     <Stack>
       <Text size="sm" c="dimmed">
         Download a statement as CSV from your bank's online banking (Maybank2u, CIMB Clicks, Public Bank PBe and others). The
-        first time, you match up the columns; save the layout as a profile and next month it is one click.
+        first time, you match up the columns; save the layout as a profile and next month it is one click. The PDF e-statement the bank
+        emails you works too: its transaction lines are read and checked against its opening and closing balance. If the PDF has a
+        password (often your IC number or date of birth), you'll be asked for it; it isn't saved, and neither is the PDF.
       </Text>
       {upload.error && (
         <Alert color="red" role="alert">
@@ -111,16 +123,32 @@ function CsvUpload() {
       )}
       <Group align="flex-end" wrap="wrap">
         <Select label="Into account" data={options} value={accountId} onChange={setAccountId} searchable w={240} placeholder="Choose account" />
-        <Select
-          label="Column layout"
-          data={(profiles.data ?? []).map((p) => ({ value: String(p.id), label: p.name }))}
-          value={profileId}
-          onChange={setProfileId}
+        {!isPdf && (
+          <Select
+            label="Column layout"
+            data={(profiles.data ?? []).map((p) => ({ value: String(p.id), label: p.name }))}
+            value={profileId}
+            onChange={setProfileId}
+            clearable
+            placeholder="Work it out"
+            w={200}
+          />
+        )}
+        <FileInput
+          label="Statement file"
+          placeholder="Choose a .csv or .pdf file"
+          accept=".csv,.CSV,.txt,.pdf,.PDF,application/pdf"
+          value={file}
+          onChange={(f) => {
+            setFile(f);
+            upload.reset();
+          }}
+          w={280}
           clearable
-          placeholder="Work it out"
-          w={200}
         />
-        <FileInput label="CSV file" placeholder="Choose a .csv file" accept=".csv,.CSV,.txt" value={file} onChange={setFile} w={280} clearable />
+        {needsPassword && (
+          <PasswordInput label="PDF password" value={password} onChange={(e) => setPassword(e.currentTarget.value)} w={200} autoComplete="off" />
+        )}
         <Button disabled={!file || !accountId} loading={upload.isPending} onClick={() => upload.mutate()}>
           Read file
         </Button>
@@ -179,7 +207,7 @@ function History() {
                     {b.filename}
                   </Anchor>
                 </Table.Td>
-                <Table.Td>{b.kind}</Table.Td>
+                <Table.Td>{b.kind === "CSV" && /\.pdf$/i.test(b.filename) ? "PDF" : b.kind}</Table.Td>
                 <Table.Td>
                   <Badge color={STATUS_COLOR[b.status]} variant="light">
                     {STATUS_LABEL[b.status]}

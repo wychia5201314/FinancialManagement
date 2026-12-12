@@ -186,6 +186,13 @@ export const importsApi = {
     if (profileId) form.append("profile_id", String(profileId));
     return upload<CsvBatch>("/imports/csv", form);
   },
+  uploadPdf: (file: File, accountId: number, password: string) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("account_id", String(accountId));
+    if (password) form.append("password", password);
+    return upload<CsvBatch>("/imports/pdf", form);
+  },
   setQifOptions: (id: number, body: Partial<QifOptions>) =>
     api<QifBatch>(`/imports/${id}/qif-options`, { method: "PUT", body }),
   setCsvOptions: (id: number, body: CsvOptions) => api<CsvBatch>(`/imports/${id}/csv-options`, { method: "PUT", body }),

@@ -1,3 +1,4 @@
+from app.models.attachment import Attachment
 from app.models.audit import AuditLog
 from app.models.base import Base
 from app.models.budget import BudgetLine, BudgetSetting, Goal
@@ -5,12 +6,14 @@ from app.models.control import AppSetting, Reconciliation, Schedule
 from app.models.imports import CsvProfile, ImportBatch, ImportRule
 from app.models.invest import FxRate, InvTxn, Security, SecurityPrice
 from app.models.ledger import Account, Payee, Posting, Tag, Txn, txn_tag
+from app.models.loan import Loan, LoanRateChange
 from app.models.tax import TaxClaim, TaxRelief, TaxReliefMap
 from app.models.user import RecoveryCode, User, UserSession
 
 __all__ = [
     "Account",
     "AppSetting",
+    "Attachment",
     "AuditLog",
     "Base",
     "BudgetLine",
@@ -21,6 +24,8 @@ __all__ = [
     "ImportBatch",
     "ImportRule",
     "InvTxn",
+    "Loan",
+    "LoanRateChange",
     "Payee",
     "Posting",
     "Reconciliation",

@@ -414,3 +414,111 @@ export function SplitBar({ parts }: { parts: { label: string; value: number; col
     </Box>
   );
 }
+
+export interface BalancePoint {
+  date: string; // YYYY-MM-DD
+  value: number;
+}
+
+/**
+ * What is owed over time: the original schedule (grey), what was actually owed (blue),
+ * and the projection from today (blue, dashed). Hover shows the values for a month.
+ */
+export function LoanChart({
+  original,
+  actual,
+  ahead,
+  height = 240,
+}: {
+  original: BalancePoint[];
+  actual: BalancePoint[];
+  ahead: BalancePoint[];
+  height?: number;
+}) {
+  const { ref, width } = useElementSize();
+  const [hover, setHover] = useState<number | null>(null);
+  const pad = { top: 16, right: 16, bottom: 24, left: 56 };
+  const all = [...original, ...actual, ...ahead];
+  if (all.length === 0) return null;
+  const t = (d: string) => new Date(d + "T00:00:00Z").getTime();
+  const t0 = Math.min(...all.map((p) => t(p.date)));
+  const t1 = Math.max(...all.map((p) => t(p.date)));
+  const yt = ticks(Math.max(...all.map((p) => p.value), 1));
+  const w = Math.max(width - pad.left - pad.right, 10);
+  const h = height - pad.top - pad.bottom;
+  const x = (d: string) => pad.left + ((t(d) - t0) / (t1 - t0 || 1)) * w;
+  const y = (v: number) => pad.top + h - (v / (yt[yt.length - 1] || 1)) * h;
+  const path = (pts: BalancePoint[]) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.date)},${y(p.value)}`).join(" ");
+  const years: number[] = [];
+  const y0 = new Date(t0).getUTCFullYear();
+  const y1 = new Date(t1).getUTCFullYear();
+  const every = Math.max(1, Math.ceil((y1 - y0 + 1) / Math.max(w / 56, 1)));
+  for (let yr = y0 + 1; yr <= y1; yr += every) years.push(yr);
+  const months = original.length ? original : ahead;
+  const at = (pts: BalancePoint[], d: string) => {
+    let best: BalancePoint | undefined;
+    for (const p of pts) if (p.date <= d) best = p;
+    return best;
+  };
+  const onMove = (e: React.MouseEvent) => {
+    const rect = (e.currentTarget as SVGElement).getBoundingClientRect();
+    const tt = t0 + ((e.clientX - rect.left - pad.left) / w) * (t1 - t0);
+    let i = 0;
+    for (let k = 0; k < months.length; k++) if (t(months[k].date) <= tt) i = k;
+    setHover(i);
+  };
+  const hd = hover !== null ? months[hover]?.date : undefined;
+  const now = actual.length ? actual[actual.length - 1] : undefined;
+  return (
+    <Box>
+      <Legend
+        items={[
+          { color: VIZ.axis, label: "Original schedule", line: true },
+          { color: VIZ.series1, label: "Owed (dashed: projected)", line: true },
+        ]}
+      />
+      <Box ref={ref} pos="relative" h={height} mt={6}>
+        {width > 0 && (
+          <svg
+            width={width}
+            height={height}
+            role="img"
+            aria-label={`Amount owed over time${now ? `, ${formatAmount(now.value)} now` : ""}`}
+            onMouseMove={onMove}
+            onMouseLeave={() => setHover(null)}
+          >
+            {yt.map((v) => (
+              <g key={v}>
+                <line x1={pad.left} x2={pad.left + w} y1={y(v)} y2={y(v)} stroke={v === 0 ? VIZ.axis : VIZ.grid} />
+                <text x={pad.left - 6} y={y(v) + 4} textAnchor="end" fontSize={11} fill={VIZ.axis}>
+                  {compact(v)}
+                </text>
+              </g>
+            ))}
+            {years.map((yr) => (
+              <text key={yr} x={x(`${yr}-01-01`)} y={height - 6} textAnchor="middle" fontSize={11} fill={VIZ.axis}>
+                {yr}
+              </text>
+            ))}
+            <path d={path(original)} fill="none" stroke={VIZ.axis} strokeWidth={1.5} />
+            <path d={path(actual)} fill="none" stroke={VIZ.series1} strokeWidth={2} strokeLinejoin="round" />
+            <path d={path(ahead)} fill="none" stroke={VIZ.series1} strokeWidth={2} strokeDasharray="5 4" />
+            {now && <circle cx={x(now.date)} cy={y(now.value)} r={4} fill={VIZ.series1} stroke="white" strokeWidth={2} />}
+            {hd && <line x1={x(hd)} x2={x(hd)} y1={pad.top} y2={pad.top + h} stroke={VIZ.axis} />}
+          </svg>
+        )}
+        {hd && (
+          <Tooltip x={x(hd)} y={pad.top + 20} width={width}>
+            <Text size="xs" fw={600} mb={2}>
+              {new Date(hd).toLocaleDateString("en-MY", { month: "short", year: "numeric" })}
+            </Text>
+            {at(original, hd) && <TipRow color={VIZ.axis} label="Schedule" value={formatAmount(at(original, hd)!.value)} />}
+            {(at([...actual, ...ahead], hd) ?? null) && (
+              <TipRow color={VIZ.series1} label={now && hd > now.date ? "Projected" : "Owed"} value={formatAmount(at([...actual, ...ahead], hd)!.value)} />
+            )}
+          </Tooltip>
+        )}
+      </Box>
+    </Box>
+  );
+}

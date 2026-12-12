@@ -239,6 +239,11 @@ export function RegisterPage() {
                   <Table.Td>
                     <Text size="sm" fw={500} style={strike} component="div">
                       {r.txn.payee ?? <Text span c="dimmed">(no payee)</Text>}
+                      {!!r.txn.attachments && (
+                        <Text span ml={6} size="xs" c="dimmed" title={`${r.txn.attachments} receipt(s)`} aria-label={`${r.txn.attachments} receipt(s)`}>
+                          📎
+                        </Text>
+                      )}
                       {isVoid && (
                         <Badge ml="xs" size="xs" color="gray">
                           Void
