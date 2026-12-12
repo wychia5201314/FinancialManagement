@@ -41,6 +41,7 @@ services:
       TIMEZONE: Asia/Kuala_Lumpur
       APP_VERSION: ${APP_VERSION:-dev}
       BACKUP_STATUS_FILE: /backups/status.json
+      PRICE_UPDATE_TIMES: ${PRICE_UPDATE_TIMES-07:30,18:00}
     volumes:
       - ${BACKUP_DIR:-./backups}:/backups:ro  # only to show the last backup in Settings
     read_only: true

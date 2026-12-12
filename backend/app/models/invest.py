@@ -68,6 +68,9 @@ class Security(TimestampMixin, Base):
     exchange: Mapped[str | None] = mapped_column(String(32))
     lot_size: Mapped[int] = mapped_column(default=100)  # Bursa trades in lots of 100
     note: Mapped[str | None]
+    # The market data symbol for automatic prices, e.g. 1155.KL (Bursa), AAPL, D05.SI.
+    # Empty: prices are entered by hand (unit trusts have no market feed).
+    quote_symbol: Mapped[str | None] = mapped_column(String(32))
 
 
 class SecurityPrice(Base):

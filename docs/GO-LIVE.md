@@ -243,6 +243,12 @@ Test an off-site copy too:
 3. **Import:** in the app, go to **Import › Quicken (QIF)** and review the mapping, then import. See the README's "Moving your Quicken data across".
 4. **Check every account at every year-end** on the check screen against Quicken's Account Balances report. For investments, compare units and cost basis with Quicken's Portfolio view; choose FIFO on the review screen if Quicken used it.
 5. **When everything agrees:** go to **Settings › Lock the books** and lock up to the last year-end you checked.
+6. **Turn on automatic prices:**
+   1. Go to **Investments › Securities & prices** and press **Use suggested quote symbols**.
+   2. Give each remaining share or ETF its quote symbol by hand. A Bursa share is its stock code + `.KL` (1155.KL for Maybank), a US share its ticker (AAPL), a Singapore share its code + `.SI` (D05.SI).
+   3. Press **Update now**. The first update fetches a year of daily prices.
+   4. From then on, prices and exchange rates update by themselves at 07:30 and 18:00 Malaysia time (`PRICE_UPDATE_TIMES` in `.env`).
+   5. Unit trusts have no market feed, so keep entering or pasting their prices.
 
 ## 9. One month in parallel
 
@@ -264,7 +270,7 @@ For one month, keep both:
 
 | How often | What |
 |---|---|
-| Automatic | Security updates (the server), nightly backups and the off-site copy, scheduled transactions |
+| Automatic | Security updates (the server), nightly backups and the off-site copy, scheduled transactions, share prices and exchange rates (twice a day) |
 | Monthly | Reconcile each account; lock the month in Settings |
 | Quarterly | `scripts/restore-drill.sh` |
 | When a new version is ready | `cd /opt/finance && deploy/update.sh`: it backs up first, then updates and checks the app is up |
@@ -282,6 +288,7 @@ For one month, keep both:
 | Wrong change in the data | Look at the register's history in the audit log, or restore last night's backup: `scripts/restore.sh backups/<file>.dump`. It backs up the current data first, so this can be undone |
 | Update went wrong | `git log --oneline` to find the previous version, `git checkout <it>`, `deploy/update.sh --no-pull`. If its database changes must be undone too, restore the backup `deploy/update.sh` took before updating |
 | Server lost entirely | Rent a new one and do steps 2 to 4 with **the same `ENCRYPTION_KEY` and `POSTGRES_PASSWORD`** from your password manager. Then `scripts/offsite.sh fetch <newest file>` and `AGE_KEY=age-key.txt scripts/restore.sh backups/<file>.age` |
+| A price stops updating | Investments shows which symbol failed and why. Check its quote symbol (a company that changed its code, or a delisting). If every symbol fails, the price feed itself may have changed: enter prices by hand meanwhile and ask for help |
 | Disk getting full | `df -h`. Old backups are removed after 30 days (`BACKUP_KEEP_DAYS` in `.env`); `docker system prune` clears old images |
 
 **Data protection.** Your data is on an encrypted connection between your devices

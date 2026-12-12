@@ -669,3 +669,38 @@ The step-by-step guide for going live is **[docs/GO-LIVE.md](GO-LIVE.md)**. It i
 - The backup image itself could not be built in the development sandbox (its package mirror was blocked). CI builds it.
 
 **Important:** the two-factor secret is encrypted with `ENCRYPTION_KEY`. Keep that key, with the age private key, in your password manager. A backup restored on a new server with a different key needs `reset-2fa`.
+
+## 17. Automatic prices and the day's change (12 Dec 2026)
+
+Asked for after Phase 7: track how the shares move each day without entering prices by hand.
+
+**Price feed** (`app/services/prices.py`, migration `0008`)
+- **Quote symbols.** Each security can have a quote symbol: a Bursa share is its stock code + `.KL` (1155.KL), a US share its ticker, Singapore `.SI`, Hong Kong `.HK`, London `.L`.
+  - Suggestions come from the stock code, or from the short name for about 40 well-known Bursa stocks, as Quicken often holds MAYBANK rather than 1155.
+  - **Use suggested quote symbols** applies them all at once.
+- **What gets fetched.** Daily closing prices for every security with a quote symbol, and daily ringgit rates for every foreign currency in use (`USDMYR=X`).
+  - The first update fetches a year of history. After that, each update re-fetches the last week to fill any gaps.
+  - During trading hours the latest trade is stored as today's price.
+- **The feed.** It is Yahoo Finance's public chart data: free, no key, and covering Bursa, the US, SGX, HKEX and London.
+  - It is unofficial, so it may change. If it does, entering and pasting prices still works.
+  - Unit trusts have no feed and stay manual.
+- **Safeguards:**
+  - Requests are spaced at least half a second apart.
+  - One update runs at a time (database lock).
+  - A symbol whose feed currency differs from the security's is refused.
+  - One failed symbol doesn't stop the rest.
+- **Schedule.** The API runs it at 07:30 and 18:00 Malaysia time (`PRICE_UPDATE_TIMES`), after the US and Bursa closes.
+  - After a restart, it catches up if a run was missed.
+  - **Update now** runs it by hand.
+  - The last run, and any symbol that failed and why, are shown on the Investments page.
+
+**The day's change**
+- **Portfolio.** Each holding shows its change since the previous price, in money and per cent. Each account and the whole portfolio (in RM) show a total.
+  - Only prices from the last five days count, so a unit trust priced weeks ago doesn't show an old move as today's.
+- **Dashboard.** It shows the latest day's change for the portfolio and its biggest movers.
+
+**Verification**
+- 121 backend tests (6 new). They cover reading the feed's data (including prices quoted in pence), suggestions, saving prices and rates, the day's change in ringgit across a US account, a failing symbol, the update endpoint, and the schedule.
+- A browser check on the 10-year sample:
+  - The real feed couldn't be reached from the development sandbox. The page reported each symbol's error correctly.
+  - A simulated feed then filled a year of prices, and the portfolio, dashboard and security screens showed the day's change.
