@@ -27,6 +27,7 @@ import { investApi, type InvAction, type InvTxn, type InvTxnInput, type Security
 import { ledgerApi } from "../api/ledger";
 import { CURRENCIES } from "../components/AccountModal";
 import { DateField, parseDayFirst } from "../components/DateField";
+import { Change, PriceFeedBar } from "../components/MarketBits";
 import { Money } from "../components/Money";
 import { SpendingBars } from "../components/charts";
 import { formatAmount, formatDate, todayMY } from "../lib";
@@ -109,12 +110,22 @@ function Portfolio() {
         <DateField label="Value as of" value={asOf} onChange={(v) => v && setAsOf(v)} w={160} />
         <Text size="xs" c="dimmed" maw={520}>
           Values use each security's latest price on or before this day (Securities & prices tab), and foreign accounts the latest exchange
-          rate.
+          rate. The day's change compares each price with the one before it.
         </Text>
       </Group>
+      <PriceFeedBar />
       {h && (
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }}>
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 5 }}>
           <Tile label="Market value" value={h.total_value} note="Holdings + cash, in RM" />
+          <Card withBorder>
+            <Text size="sm" c="dimmed">
+              Day's change
+            </Text>
+            <Change value={h.total_day_change} pct={null} fz={22} fw={700} />
+            <Text size="xs" c="dimmed">
+              {h.total_day_change_pct === null ? "Needs two days of prices" : `${h.total_day_change_pct >= 0 ? "+" : ""}${h.total_day_change_pct.toFixed(2)}% on holdings`}
+            </Text>
+          </Card>
           <Tile label="Holdings at cost" value={h.total_cost} />
           <Card withBorder>
             <Text size="sm" c="dimmed">
@@ -169,10 +180,15 @@ function Portfolio() {
                   ≈ RM {formatAmount(a.value_myr)}
                 </Text>
               )}
+              {a.holdings.length > 0 && (
+                <Text size="xs">
+                  Day <Change value={a.day_change} currency={a.currency} size="xs" />
+                </Text>
+              )}
             </div>
           </Group>
           <ScrollArea>
-            <Table verticalSpacing={4} miw={860}>
+            <Table verticalSpacing={4} miw={980}>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Security</Table.Th>
@@ -180,6 +196,7 @@ function Portfolio() {
                   <Table.Th ta="right">Avg cost</Table.Th>
                   <Table.Th ta="right">Cost</Table.Th>
                   <Table.Th ta="right">Price</Table.Th>
+                  <Table.Th ta="right">Day's change</Table.Th>
                   <Table.Th ta="right">Value</Table.Th>
                   <Table.Th ta="right">Gain</Table.Th>
                 </Table.Tr>
@@ -216,6 +233,15 @@ function Portfolio() {
                             {formatDate(x.price_date!)}
                           </Text>
                         </>
+                      )}
+                    </Table.Td>
+                    <Table.Td ta="right">
+                      <Change value={x.day_change} symbol={false} size="sm" />
+                      {x.day_change_pct !== null && (
+                        <Text size="xs" c="dimmed" style={num}>
+                          {x.day_change_pct >= 0 ? "+" : ""}
+                          {x.day_change_pct.toFixed(2)}% from {Number(x.prev_price).toFixed(x.kind === "UNIT_TRUST" ? 4 : 3)}
+                        </Text>
                       )}
                     </Table.Td>
                     <Table.Td ta="right" style={num} fw={600}>
@@ -535,6 +561,15 @@ function Securities() {
     },
     onError: (e: Error) => setMsg({ ok: false, text: e.message }),
   });
+  const suggestions = (securities.data ?? []).filter((s) => s.suggested_quote_symbol).length;
+  const useSugg = useMutation({
+    mutationFn: investApi.useSuggestions,
+    onSuccess: async (r) => {
+      setMsg({ ok: true, text: `Automatic prices set up for ${r.symbols.join(", ")}. Press Update now to fetch them.` });
+      await qc.invalidateQueries();
+    },
+    onError: (e: Error) => setMsg({ ok: false, text: e.message }),
+  });
   const parsePaste = () => {
     const items: { security_id: number; date: string; price: string }[] = [];
     for (const [i, raw] of paste.split("\n").entries()) {
@@ -553,12 +588,21 @@ function Securities() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Text size="sm" c="dimmed" maw={640}>
-          Shares, unit trusts, ETFs and bonds you hold. Bursa shares trade in lots of 100. Prices are entered by hand or pasted, e.g. from
-          Bursa or your fund house's website.
+        <Text size="sm" c="dimmed" maw={680}>
+          Shares, unit trusts, ETFs and bonds you hold. Bursa shares trade in lots of 100. A security with a <b>quote symbol</b> gets its
+          price automatically every day (Bursa: stock code + .KL, e.g. 1155.KL for Maybank; US: the ticker, e.g. AAPL; Singapore: D05.SI).
+          Unit trusts have no market feed: enter or paste their prices from your fund house's website.
         </Text>
-        <Button onClick={() => setEditing("new")}>Add security</Button>
+        <Group gap="xs">
+          {suggestions > 0 && (
+            <Button variant="light" loading={useSugg.isPending} onClick={() => useSugg.mutate()}>
+              Use {suggestions} suggested quote symbol{suggestions === 1 ? "" : "s"}
+            </Button>
+          )}
+          <Button onClick={() => setEditing("new")}>Add security</Button>
+        </Group>
       </Group>
+      <PriceFeedBar />
       <Card withBorder p={0}>
         <Table verticalSpacing={4} highlightOnHover>
           <Table.Thead>
@@ -567,6 +611,7 @@ function Securities() {
               <Table.Th>Name</Table.Th>
               <Table.Th>Type</Table.Th>
               <Table.Th>Currency</Table.Th>
+              <Table.Th>Automatic prices</Table.Th>
               <Table.Th ta="right">Latest price</Table.Th>
               <Table.Th w={40} />
             </Table.Tr>
@@ -578,6 +623,21 @@ function Securities() {
                 <Table.Td>{s.name}</Table.Td>
                 <Table.Td>{KINDS.find((k) => k.value === s.kind)?.label}</Table.Td>
                 <Table.Td>{s.currency}</Table.Td>
+                <Table.Td>
+                  {s.quote_symbol ? (
+                    <Badge variant="light" color="teal">
+                      {s.quote_symbol}
+                    </Badge>
+                  ) : s.suggested_quote_symbol ? (
+                    <Text size="xs" c="dimmed">
+                      off · suggested {s.suggested_quote_symbol}
+                    </Text>
+                  ) : (
+                    <Text size="xs" c="dimmed">
+                      by hand
+                    </Text>
+                  )}
+                </Table.Td>
                 <Table.Td ta="right" style={num}>
                   {s.price ? (
                     <>
@@ -632,10 +692,19 @@ function Securities() {
   );
 }
 
+function quoteHint(f: SecurityInput): string {
+  if (f.kind === "UNIT_TRUST") return "unit trusts have no market feed";
+  const sym = f.symbol.trim();
+  if (f.currency === "MYR") return /^\d{4}[A-Z]{0,2}$/.test(sym) ? `${sym}.KL` : "e.g. 1155.KL";
+  if (f.currency === "USD") return sym || "e.g. AAPL";
+  if (f.currency === "SGD") return sym ? `${sym}.SI` : "e.g. D05.SI";
+  return "";
+}
+
 function SecurityModal({ security, onClose }: { security: Security | "new" | null; onClose: () => void }) {
   const qc = useQueryClient();
   const existing = security && security !== "new" ? security : null;
-  const [f, setF] = useState<SecurityInput>({ symbol: "", name: "", kind: "SHARE", currency: "MYR", exchange: "BURSA", lot_size: 100, note: null });
+  const [f, setF] = useState<SecurityInput>({ symbol: "", name: "", kind: "SHARE", currency: "MYR", exchange: "BURSA", lot_size: 100, note: null, quote_symbol: null });
   const [priceDate, setPriceDate] = useState(todayMY());
   const [price, setPrice] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -646,8 +715,17 @@ function SecurityModal({ security, onClose }: { security: Security | "new" | nul
     setPriceDate(todayMY());
     setF(
       existing
-        ? { symbol: existing.symbol, name: existing.name, kind: existing.kind, currency: existing.currency, exchange: existing.exchange, lot_size: existing.lot_size, note: existing.note }
-        : { symbol: "", name: "", kind: "SHARE", currency: "MYR", exchange: "BURSA", lot_size: 100, note: null },
+        ? {
+            symbol: existing.symbol,
+            name: existing.name,
+            kind: existing.kind,
+            currency: existing.currency,
+            exchange: existing.exchange,
+            lot_size: existing.lot_size,
+            note: existing.note,
+            quote_symbol: existing.quote_symbol,
+          }
+        : { symbol: "", name: "", kind: "SHARE", currency: "MYR", exchange: "BURSA", lot_size: 100, note: null, quote_symbol: null },
     );
   }, [security, existing]);
   const history = useQuery({ queryKey: ["prices", existing?.id], queryFn: () => investApi.prices(existing!.id), enabled: !!existing });
@@ -690,6 +768,13 @@ function SecurityModal({ security, onClose }: { security: Security | "new" | nul
             <TextInput label="Exchange" value={f.exchange ?? ""} onChange={(e) => setF({ ...f, exchange: e.currentTarget.value || null })} placeholder="BURSA, NASDAQ, SGX…" />
             <NumberInput label="Lot size" min={1} value={f.lot_size} onChange={(v) => setF({ ...f, lot_size: Number(v) || 1 })} />
           </Group>
+          <TextInput
+            label="Quote symbol, for automatic daily prices"
+            value={f.quote_symbol ?? ""}
+            onChange={(e) => setF({ ...f, quote_symbol: e.currentTarget.value.toUpperCase().trim() || null })}
+            placeholder={quoteHint(f)}
+            description="Leave empty to enter prices by hand. Bursa: stock code + .KL (1155.KL). US: ticker (AAPL). Singapore: code + .SI (D05.SI). Hong Kong: .HK. London: .L."
+          />
           <Group grow align="flex-end">
             <DateField label="Price on" value={priceDate} onChange={setPriceDate} />
             <TextInput label="Price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.currentTarget.value)} placeholder="optional" />

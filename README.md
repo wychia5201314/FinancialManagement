@@ -4,6 +4,7 @@ A self-hosted, web-based personal finance app (income and expense tracking, budg
 
 - Plan and roadmap: [docs/PLAN.md](docs/PLAN.md)
 - Status: **Phase 7 (go-live) prepared**. The app is complete through investments, foreign currencies, reconciliation and controls, and is packaged for a cloud server with private Tailscale access and encrypted off-site backups.
+- **Automatic prices:** shares and ETFs with a quote symbol (e.g. `1155.KL`, `AAPL`) get daily prices, and foreign currencies daily rates, twice a day. The portfolio and dashboard show each day's change.
 - **Going live: follow [docs/GO-LIVE.md](docs/GO-LIVE.md)** (server, Tailscale, backups, restore drill, Quicken migration and the one-month parallel run).
 
 ## Moving your Quicken data across

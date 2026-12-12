@@ -167,8 +167,20 @@ def set_prices(db: Session, items: list[tuple[int, date, Decimal]]) -> int:
     return len(items)
 
 
+DAY_MOVE_DAYS = 5
+
+
 def latest_prices(db: Session, on: date) -> dict[int, tuple[Decimal, date]]:
     """Each security's latest price on or before a day."""
+    return _nth_prices(db, on, 1)
+
+
+def previous_prices(db: Session, on: date) -> dict[int, tuple[Decimal, date]]:
+    """Each security's price before its latest one: the day's move is latest - previous."""
+    return _nth_prices(db, on, 2)
+
+
+def _nth_prices(db: Session, on: date, n: int) -> dict[int, tuple[Decimal, date]]:
     ranked = (
         select(
             SecurityPrice.security_id,
@@ -182,7 +194,7 @@ def latest_prices(db: Session, on: date) -> dict[int, tuple[Decimal, date]]:
         .subquery()
     )
     return {
-        sid: (price, d) for sid, price, d, _ in db.execute(select(ranked).where(ranked.c.rn == 1))
+        sid: (price, d) for sid, price, d, _ in db.execute(select(ranked).where(ranked.c.rn == n))
     }
 
 
@@ -585,6 +597,7 @@ def holdings(db: Session, on: date, account_id: int | None = None) -> dict[str, 
         q = q.where(Account.id == account_id)
     accounts = list(db.scalars(q.order_by(Account.name)))
     prices = latest_prices(db, on)
+    previous = previous_prices(db, on)
     secs = {s.id: s for s in db.scalars(select(Security))}
     ids = [a.id for a in accounts]
     native = _book_native(db, ids, on)
@@ -599,14 +612,20 @@ def holdings(db: Session, on: date, account_id: int | None = None) -> dict[str, 
         rows = []
         cost_total = ZERO
         value_total = ZERO
+        move_total = ZERO
         for sid, p in pos.items():
             if p.units <= UNIT_EPS:
                 continue
             s = secs[sid]
             price, pdate = prices.get(sid, (None, None))
             value = _q(p.units * price) if price is not None else p.cost
+            prev, prev_date = previous.get(sid, (None, None))
+            # Only a recent price makes a "day's" move: allow for weekends and holidays.
+            recent = pdate is not None and (on - pdate).days <= DAY_MOVE_DAYS
+            move = _q(p.units * (price - prev)) if recent and prev is not None else None
             cost_total += p.cost
             value_total += value
+            move_total += move or ZERO
             rows.append(
                 {
                     "security_id": sid,
@@ -622,6 +641,12 @@ def holdings(db: Session, on: date, account_id: int | None = None) -> dict[str, 
                     "gain": _s(value - p.cost),
                     "gain_pct": round(float((value - p.cost) / p.cost * 100), 2)
                     if p.cost
+                    else None,
+                    "prev_price": str(prev) if prev is not None else None,
+                    "prev_date": prev_date.isoformat() if prev_date else None,
+                    "day_change": _s(move),
+                    "day_change_pct": round(float((price - prev) / prev * 100), 2)
+                    if move is not None and prev
                     else None,
                 }
             )
@@ -646,9 +671,12 @@ def holdings(db: Session, on: date, account_id: int | None = None) -> dict[str, 
                 "value": _s(value),
                 "value_myr": _s(myr),
                 "gain": _s(value_total - cost_total),
+                "day_change": _s(move_total),
+                "day_change_myr": _s(move_total * rate) if rate is not None else None,
             }
         )
         if myr is not None:
+            totals["day_myr"] += _q(move_total * rate)
             totals["value_myr"] += myr
             totals["holdings_myr"] += _q(value_total * rate)
             totals["cost_myr"] += _q(cost_total * rate)
@@ -661,6 +689,12 @@ def holdings(db: Session, on: date, account_id: int | None = None) -> dict[str, 
         "total_cost": _s(totals["cost_myr"]),
         "total_cash": _s(totals["cash_myr"]),
         "total_gain": _s(totals["holdings_myr"] - totals["cost_myr"]),
+        "total_day_change": _s(totals["day_myr"]),
+        "total_day_change_pct": round(
+            float(totals["day_myr"] / (totals["holdings_myr"] - totals["day_myr"]) * 100), 2
+        )
+        if totals["holdings_myr"] - totals["day_myr"]
+        else None,
     }
 
 

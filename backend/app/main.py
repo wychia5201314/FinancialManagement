@@ -1,15 +1,32 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api import auth, budget, control, health, imports, invest, ledger, reports, rules
+from app.config import get_settings
+from app.db import get_sessionmaker
 from app.services.ledger import LedgerError
+from app.services.prices import PriceScheduler, parse_times
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 CSRF_HEADER = "x-requested-with"
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    times = parse_times(get_settings().price_update_times)
+    scheduler = PriceScheduler(times, get_sessionmaker()) if times else None
+    if scheduler:
+        scheduler.start()
+    yield
+    if scheduler:
+        scheduler.shutdown()
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
+        lifespan=lifespan,
         title="Financial Management API",
         version="0.1.0",
         docs_url="/api/docs",

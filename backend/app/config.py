@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     app_version: str = "dev"
     # Written by the backup container after each backup (mounted read-only in production).
     backup_status_file: str = "/backups/status.json"
+    # Automatic prices and exchange rates: Malaysia times each day, e.g. "07:30,18:30".
+    # Empty turns the schedule off (prices can still be updated from the app).
+    price_update_times: str = ""
 
 
 @lru_cache

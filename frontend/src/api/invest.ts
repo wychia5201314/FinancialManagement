@@ -11,11 +11,30 @@ export interface Security {
   exchange: string | null;
   lot_size: number;
   note: string | null;
+  quote_symbol: string | null;
+  suggested_quote_symbol?: string | null;
   price?: string | null;
   price_date?: string | null;
 }
 
-export type SecurityInput = Omit<Security, "id" | "price" | "price_date">;
+export type SecurityInput = Omit<Security, "id" | "price" | "price_date" | "suggested_quote_symbol">;
+
+export interface PriceRun {
+  time: string;
+  result: "ok" | "partial" | "failed" | "nothing" | "busy";
+  prices: number;
+  rates: number;
+  updated: { symbol: string; date: string | null }[];
+  failed: { symbol: string; quote_symbol: string; error: string }[];
+  message?: string;
+}
+
+export interface PriceStatus {
+  schedule: string[];
+  next_run: string | null;
+  automatic: number;
+  last: PriceRun | null;
+}
 
 export interface Holding {
   security_id: number;
@@ -31,6 +50,10 @@ export interface Holding {
   value_myr: string | null;
   gain: string;
   gain_pct: number | null;
+  prev_price: string | null;
+  prev_date: string | null;
+  day_change: string | null;
+  day_change_pct: number | null;
 }
 
 export interface HoldingsAccount {
@@ -46,6 +69,8 @@ export interface HoldingsAccount {
   value: string;
   value_myr: string | null;
   gain: string;
+  day_change: string;
+  day_change_myr: string | null;
 }
 
 export interface Holdings {
@@ -56,6 +81,8 @@ export interface Holdings {
   total_cost: string;
   total_cash: string;
   total_gain: string;
+  total_day_change: string;
+  total_day_change_pct: number | null;
 }
 
 export interface InvTxn {
@@ -112,6 +139,9 @@ export const investApi = {
   deleteSecurity: (id: number) => api<void>(`/securities/${id}`, { method: "DELETE" }),
   prices: (id: number) => api<{ date: string; price: string }[]>(`/securities/${id}/prices`),
   setPrices: (items: { security_id: number; date: string; price: string }[]) => api<{ saved: number }>("/prices", { method: "PUT", body: { items } }),
+  priceStatus: () => api<PriceStatus>("/prices/status"),
+  updatePrices: () => api<PriceRun>("/prices/update", { method: "POST" }),
+  useSuggestions: () => api<{ set: number; symbols: string[] }>("/prices/use-suggestions", { method: "POST" }),
   holdings: (date?: string, accountId?: number) => {
     const q = new URLSearchParams();
     if (date) q.set("date", date);

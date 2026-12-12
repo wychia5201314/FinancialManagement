@@ -8,6 +8,7 @@ import { controlApi } from "../api/control";
 import { ledgerApi } from "../api/ledger";
 import { kindOf } from "../accountKinds";
 import { StatusLabel } from "../components/BudgetBits";
+import { MarketToday } from "../components/MarketBits";
 import { Money } from "../components/Money";
 import { IncomeSpendingChart, NetWorthChart, SpendingBars, SplitBar, VIZ } from "../components/charts";
 import { formatMoney, monthLabel, shiftMonth, todayMY } from "../lib";
@@ -64,6 +65,8 @@ export function DashboardPage() {
           </Text>
         </Card>
       </SimpleGrid>
+
+      {month === current && <MarketToday />}
 
       {d && b && (
         <SimpleGrid cols={{ base: 1, sm: 3 }}>
