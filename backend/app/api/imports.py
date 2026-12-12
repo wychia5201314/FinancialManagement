@@ -1,4 +1,4 @@
-"""Imports: Quicken QIF migration and bank statement CSV files."""
+"""Imports: Quicken QIF migration and bank statement CSV and PDF files."""
 
 from typing import Any
 
@@ -125,6 +125,22 @@ async def upload_csv(
     data = await read_upload(file)
     batch = csv_import.stage(
         db, file.filename or "statement.csv", data, account_id, profile_id, user.id
+    )
+    db.commit()
+    return batch_out(batch)
+
+
+@router.post("/pdf", response_model=BatchOut, status_code=201)
+async def upload_pdf(
+    file: UploadFile = File(...),
+    account_id: int = Form(...),
+    password: str = Form(default="", max_length=100),
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    data = await read_upload(file)
+    batch = csv_import.stage_pdf(
+        db, file.filename or "statement.pdf", data, account_id, password, user.id
     )
     db.commit()
     return batch_out(batch)

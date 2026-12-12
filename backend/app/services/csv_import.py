@@ -370,7 +370,9 @@ def _money_ids(db: Session) -> set[int]:
 
 
 def build_rows(db: Session, batch: ImportBatch) -> dict[str, Any]:
-    o = CsvOptionsIn(**{k: v for k, v in batch.options.items() if k != "save_profile"})
+    o = CsvOptionsIn(
+        **{k: v for k, v in batch.options.items() if k not in ("save_profile", "pdf", "pdf_notes")}
+    )
     account = get_account(db, batch.account_id) if batch.account_id else None
     if account is None:
         raise LedgerError("The account for this statement no longer exists.", 409)
@@ -407,7 +409,7 @@ def build_rows(db: Session, batch: ImportBatch) -> dict[str, Any]:
         },
         "first_date": min((r["date"] for r in rows_out), default=None),
         "last_date": max((r["date"] for r in rows_out), default=None),
-        "warnings": errors[:40],
+        "warnings": (batch.options.get("pdf_notes") or []) + errors[:40],
     }
 
 
@@ -563,13 +565,75 @@ def stage(
     return batch
 
 
+def stage_pdf(
+    db: Session, filename: str, data: bytes, account_id: int, password: str, user_id: int
+) -> ImportBatch:
+    """A PDF statement, read into the same rows as a CSV statement."""
+    from app.services import pdf_statement
+
+    account = get_account(db, account_id)
+    if account.type not in ("ASSET", "LIABILITY") or account.is_closed:
+        raise LedgerError("Choose an open bank, card or other account for the statement.")
+    if not data.startswith(b"%PDF"):
+        raise LedgerError("This isn't a PDF file.")
+    parsed = pdf_statement.parse(data, password, is_card=account.type == "LIABILITY")
+    if not parsed["rows"]:
+        raise LedgerError(
+            "No transactions were found in this PDF. If it is a statement, export it as CSV "
+            "from online banking instead, or send a sample (with the numbers changed) to have "
+            "its layout added."
+        )
+    opts = CsvOptionsIn(
+        delimiter=",",
+        has_header=True,
+        date_col=0,
+        date_order="YMD",
+        description_cols=[1],
+        amount_mode="single",
+        amount_col=2,
+    )
+    notes = list(parsed["warnings"])
+    if parsed["check"] and parsed["check"]["agrees"]:
+        c = parsed["check"]
+        notes.insert(
+            0,
+            f"Checked: the rows agree with the statement's opening ({Decimal(c['opening']):,.2f}) "
+            f"and closing ({Decimal(c['closing']):,.2f}) balance.",
+        )
+    batch = ImportBatch(
+        kind="CSV",
+        filename=filename[:255],
+        raw_text=pdf_statement.to_csv(parsed["rows"]),
+        status="STAGED",
+        account_id=account.id,
+        options={
+            **opts.model_dump(exclude={"save_profile"}),
+            "pdf": {"check": parsed["check"], "statement_date": parsed["statement_date"]},
+            "pdf_notes": notes,
+        },
+    )
+    batch.staged = build_rows(db, batch)
+    db.add(batch)
+    db.flush()
+    audit.record(
+        db,
+        "import.staged",
+        user_id=user_id,
+        entity="import_batch",
+        entity_id=batch.id,
+        after={"filename": batch.filename, "kind": "PDF", "account_id": account.id},
+    )
+    return batch
+
+
 def set_options(db: Session, batch_id: int, body: CsvOptionsIn) -> ImportBatch:
     batch = db.get(ImportBatch, batch_id)
     if batch is None or batch.kind != "CSV":
         raise LedgerError("Import not found.", 404)
     if batch.status != "STAGED":
         raise LedgerError("This import has already been committed.", 409)
-    batch.options = body.model_dump(exclude={"save_profile"})
+    keep = {k: batch.options[k] for k in ("pdf", "pdf_notes") if k in batch.options}
+    batch.options = {**body.model_dump(exclude={"save_profile"}), **keep}
     if body.save_profile:
         name = _clean(body.save_profile)
         profile = db.scalar(select(CsvProfile).where(func.lower(CsvProfile.name) == name.lower()))
