@@ -160,6 +160,11 @@ docker compose exec api python -m app.cli create-user <your-username>
 1. Open `https://finance.<your-tailnet>.ts.net` on your PC.
 2. Sign in, scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…), and **save the recovery codes** in your password manager.
 3. Sign in on the Mac and the phone too. It is the same app and the same data on every device.
+4. **On the phone, install it as an app:**
+   - iPhone (Safari): Share › **Add to Home Screen**.
+   - Android (Chrome): menu › **Install app**.
+
+   It opens full screen. **Capture** is there for photographing receipts or noting spending on the go. Entries made without signal wait on the phone and are sent when it reconnects.
 
 ## 6. Encrypted off-site backups
 
@@ -271,7 +276,9 @@ For one month, keep both:
 | How often | What |
 |---|---|
 | Automatic | Security updates (the server), nightly backups and the off-site copy, scheduled transactions, share prices and exchange rates (twice a day) |
-| Monthly | Reconcile each account; lock the month in Settings |
+| Weekly | **Receipts**: sort what is waiting (attach to the matching transaction or create one) |
+| Monthly | Import each statement (CSV or the PDF e-statement); reconcile each account; record loan instalments (or let their schedules do it); lock the month in Settings |
+| When the bank changes its rate | **Loans** › the loan › add the rate change from the bank's letter |
 | Quarterly | `scripts/restore-drill.sh` |
 | When a new version is ready | `cd /opt/finance && deploy/update.sh`: it backs up first, then updates and checks the app is up |
 | Each January | Reports › Tax reliefs: **Start YA** for the new year and adjust the caps the Budget changed |

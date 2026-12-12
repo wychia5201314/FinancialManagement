@@ -3,8 +3,12 @@
 A self-hosted, web-based personal finance app (income and expense tracking, budgeting, reconciliation, investments and reports) for Malaysia (MYR). It replaces Quicken for Windows and works the same on Windows and macOS because it runs in the browser.
 
 - Plan and roadmap: [docs/PLAN.md](docs/PLAN.md)
-- Status: **Phase 7 (go-live) prepared**. The app is complete through investments, foreign currencies, reconciliation and controls, and is packaged for a cloud server with private Tailscale access and encrypted off-site backups.
+- Status: **Phase 8 (enhancements) built**. The app is complete through investments, foreign currencies, reconciliation and controls, loans, receipts, PDF statements and a phone app, and is packaged for a cloud server with private Tailscale access and encrypted off-site backups.
 - **Automatic prices:** shares and ETFs with a quote symbol (e.g. `1155.KL`, `AAPL`) get daily prices, and foreign currencies daily rates, twice a day. The portfolio and dashboard show each day's change.
+- **Loans:** amortisation schedules for home loans (daily or monthly rest), hire purchase (Rule of 78) and personal loans; each instalment split into principal and interest; payoff date and what-if.
+- **Receipts:** photos or PDFs on transactions, read on your own server (Tesseract) to suggest the shop, date and total, and matched to the transaction with the same amount.
+- **Statements:** CSV or PDF (password-protected PDFs too) into the same review, checked against the statement's balances.
+- **Phone:** install the app from the browser (Share › Add to Home Screen on iPhone; Install app on Android). **Capture** takes a receipt photo or a quick entry, even without signal.
 - **Going live: follow [docs/GO-LIVE.md](docs/GO-LIVE.md)** (server, Tailscale, backups, restore drill, Quicken migration and the one-month parallel run).
 
 ## Moving your Quicken data across
