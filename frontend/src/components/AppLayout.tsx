@@ -18,6 +18,7 @@ const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/import", label: "Import" },
   { to: "/rules", label: "Rules" },
   { to: "/investments", label: "Investments" },
+  { to: "/loans", label: "Loans" },
   { to: "/schedules", label: "Scheduled" },
   { to: "/budget", label: "Budget" },
   { to: "/reports", label: "Reports" },
