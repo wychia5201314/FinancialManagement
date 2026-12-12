@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api import (
+    attachments,
     auth,
     budget,
     control,
@@ -68,6 +69,7 @@ def create_app() -> FastAPI:
     app.include_router(invest.router)
     app.include_router(control.router)
     app.include_router(loans.router)
+    app.include_router(attachments.router)
     return app
 
 

@@ -22,6 +22,7 @@ import { ledgerApi, type Account, type Txn, type TxnInput } from "../api/ledger"
 import { registerLabels } from "../accountKinds";
 import { centsToString, formatAmount, parseCents, toCents, todayMY } from "../lib";
 import { ScheduleModal } from "../pages/SchedulesPage";
+import { TxnAttachments } from "./Attachments";
 import { categoryOptions } from "./categoryOptions";
 import { DateField } from "./DateField";
 
@@ -451,6 +452,8 @@ export function TransactionForm({
               </Text>
             </Stack>
           )}
+
+          {editing && <TxnAttachments txnId={editing.id} />}
 
           <Group justify="space-between">
             <Group>

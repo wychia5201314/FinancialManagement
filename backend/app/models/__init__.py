@@ -1,3 +1,4 @@
+from app.models.attachment import Attachment
 from app.models.audit import AuditLog
 from app.models.base import Base
 from app.models.budget import BudgetLine, BudgetSetting, Goal
@@ -12,6 +13,7 @@ from app.models.user import RecoveryCode, User, UserSession
 __all__ = [
     "Account",
     "AppSetting",
+    "Attachment",
     "AuditLog",
     "Base",
     "BudgetLine",

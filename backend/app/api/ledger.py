@@ -27,7 +27,7 @@ from app.schemas.ledger import (
     TxnIn,
     TxnOut,
 )
-from app.services import ledger
+from app.services import ledger, receipts
 from app.services.invest import market_values
 from app.services.ledger import Balances
 
@@ -147,6 +147,7 @@ def account_register(
         limit=limit,
         offset=offset,
     )
+    attached = receipts.counts(db, [line.txn.id for line in lines])
     return RegisterOut(
         account=_account_out(
             acc,
@@ -157,7 +158,9 @@ def account_register(
         rows=[
             RegisterRow(
                 posting_id=line.posting_id,
-                txn=txn_out(line.txn),
+                txn=txn_out(line.txn).model_copy(
+                    update={"attachments": attached.get(line.txn.id, 0)}
+                ),
                 amount=line.amount,
                 cleared=line.cleared,
                 balance=line.balance,
