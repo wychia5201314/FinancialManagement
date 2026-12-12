@@ -9,6 +9,10 @@ interface AuthState {
   logout: () => Promise<void>;
 }
 
+const ME_KEY = "fm.me";
+/** What this device keeps for working offline; removed when signing out. */
+export const OFFLINE_KEYS = [ME_KEY, "fm.accounts", "fm.payees"];
+
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -17,10 +21,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      setMe(await authApi.me());
+      const m = await authApi.me();
+      setMe(m);
+      localStorage.setItem(ME_KEY, JSON.stringify(m));
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) setMe(null);
-      else throw e;
+      if (e instanceof ApiError && e.status === 401) {
+        setMe(null);
+        localStorage.removeItem(ME_KEY);
+      } else if (e instanceof TypeError) {
+        // No connection: keep working from what this device already knows, so that
+        // spending can still be captured; it is sent once the server is reachable.
+        const cached = localStorage.getItem(ME_KEY);
+        setMe(cached ? (JSON.parse(cached) as Me) : null);
+      } else throw e;
     } finally {
       setLoading(false);
     }
@@ -31,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authApi.logout();
     } finally {
       setMe(null);
+      for (const k of OFFLINE_KEYS) localStorage.removeItem(k);
     }
   }, []);
 

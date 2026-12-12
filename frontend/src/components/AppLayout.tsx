@@ -9,9 +9,11 @@ import { ledgerApi } from "../api/ledger";
 import { isMoneyAccount } from "../accountKinds";
 import { useAuth } from "../auth";
 import { formatAmount } from "../lib";
+import { flushQueue } from "../offline";
 
 const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/", label: "Dashboard" },
+  { to: "/capture", label: "Capture" },
   { to: "/accounts", label: "Accounts" },
   { to: "/categories", label: "Categories" },
   { to: "/payees", label: "Payees" },
@@ -38,6 +40,12 @@ export function AppLayout() {
       .runDue()
       .then((r) => (r.posted.length ? qc.invalidateQueries() : undefined))
       .catch(() => undefined);
+  }, [qc]);
+  useEffect(() => {
+    const send = () => flushQueue().then((n) => (n ? qc.invalidateQueries() : undefined));
+    void send();
+    window.addEventListener("online", send);
+    return () => window.removeEventListener("online", send);
   }, [qc]);
   const open = (accounts.data ?? []).filter((a) => isMoneyAccount(a) && !a.is_closed);
 

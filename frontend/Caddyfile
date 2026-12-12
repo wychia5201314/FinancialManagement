@@ -8,7 +8,7 @@
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "no-referrer"
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
 		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 		X-Robots-Tag "noindex, nofollow"
 		-Server
@@ -17,6 +17,13 @@
 	handle /api/* {
 		reverse_proxy api:8000
 	}
+
+	# The page, the service worker and the manifest are always checked for a newer
+	# version; built files carry a content hash, so they can be kept for good.
+	@fresh not path /assets/* /icons/* /api/*
+	header @fresh Cache-Control "no-cache"
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
 
 	handle {
 		root * /srv
