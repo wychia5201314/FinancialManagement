@@ -12,6 +12,7 @@ import { ImportPage } from "./pages/ImportPage";
 import { ImportReviewPage } from "./pages/ImportReviewPage";
 import { InvestmentsPage } from "./pages/InvestmentsPage";
 import { CapturePage } from "./pages/CapturePage";
+import { CommutePage } from "./pages/CommutePage";
 import { ForecastPage } from "./pages/ForecastPage";
 import { InsightsPage } from "./pages/InsightsPage";
 import { LoansPage } from "./pages/LoansPage";
@@ -59,6 +60,7 @@ export function App() {
         <Route path="capture" element={<CapturePage />} />
         <Route path="receipts" element={<ReceiptsPage />} />
         <Route path="forecast" element={<ForecastPage />} />
+        <Route path="commute" element={<CommutePage />} />
         <Route path="insights" element={<InsightsPage />} />
         <Route path="loans" element={<LoansPage />} />
         <Route path="loans/:loanId" element={<LoansPage />} />

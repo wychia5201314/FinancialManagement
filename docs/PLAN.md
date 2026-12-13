@@ -818,3 +818,31 @@ Chosen after Phase 8: a tax-season pack, a retirement and goal forecast, subscri
 - 151 backend tests (11 new): tax receipt counts and the ZIP; the forecast pace and a flat projection checked by hand, money running out and the extra saving that fixes it, and goal pace; subscriptions (monthly, yearly, varying, stopped, a price rise, salary deductions and loans excluded) and spending changes; alerts found once, a new level re-alerting, quiet hours, push and email delivery (simulated) and a test alert.
 - A browser walkthrough on the 10-year sample of the tax page (a receipt attached, ZIP downloaded), the forecast, both insights tabs, the bell and the alert settings.
 - Push delivery to a real phone, and email, need the server. They can't be reached from the development sandbox.
+
+## 20. Commute: SimplyGo trips (13 Dec 2026)
+
+Asked for after Phase 9: bring in the daily commute fares tracked in the SimplyGo app (a stored-value SimplyGo / EZ-Link card).
+
+- **Why screenshots.** SimplyGo has no export or public interface. The options were screenshots read on the server, an automatic login through an unofficial, reverse-engineered interface (the server would keep the SimplyGo password), or bank statements only (no help for a stored-value card). Screenshots were chosen.
+- **Reading** (`app/services/commute.py`):
+  - The history screens are read with the same on-server Tesseract OCR as receipts.
+  - The reader is tolerant of layout. It finds day headings (`Thu, 11 Dec 2026`, `11/12/2026`, `Today`, `Yesterday`, `28 Dec` without a year), and entries by mode (Bus 190, MRT, LRT) or top-up wording.
+  - In each entry it finds the fare (`$1.28`, `S$`, `SGD`; amounts are never mistaken for times), the time and the route (`A > B`, `A → B`, `A to B`).
+  - Card balance lines are noticed.
+- **Review.** What was read is shown for checking before anything is recorded:
+  - Trips already recorded are marked and can't be ticked.
+  - Routes can be corrected.
+  - The card balance SimplyGo shows is compared with what the app will show after recording.
+- **Recording:**
+  - Fares go into the SimplyGo card account in SGD, at the day's rate from the exchange-rate table (fetched daily by the price feed). They are recorded as one transaction a day, with the trips in the memo, or one per trip.
+  - Top-ups are transfers from the chosen account.
+  - Each trip is kept with its time, mode and route (migration `0012`) and fingerprinted, so overlapping screenshots never record a trip twice.
+- **Report** (Commute page):
+  - this month's fares in S$ and RM, trips, the average fare and the card balance;
+  - six months by month, by mode and by most frequent route;
+  - recent trips;
+  - a reminder when the last screenshot is more than two weeks old, since SimplyGo keeps 180 days.
+- **Verification:**
+  - 4 new tests: a history screen as text, relative dates and dates without a year, a generated screenshot read by Tesseract and recorded (SGD amounts, ringgit at the day's rate, the top-up from a ringgit account, nothing recorded twice, the report), and a missing exchange rate.
+  - A browser walkthrough: set-up, a screenshot uploaded and reviewed, trips recorded, the report.
+  - The real SimplyGo app's layout can only be checked with your own screenshots. If a screen reads poorly, a sample with the details changed lets the reader be tuned.

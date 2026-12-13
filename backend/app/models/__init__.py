@@ -2,6 +2,7 @@ from app.models.attachment import Attachment
 from app.models.audit import AuditLog
 from app.models.base import Base
 from app.models.budget import BudgetLine, BudgetSetting, Goal
+from app.models.commute import CommuteTrip
 from app.models.control import AppSetting, Reconciliation, Schedule
 from app.models.imports import CsvProfile, ImportBatch, ImportRule
 from app.models.invest import FxRate, InvTxn, Security, SecurityPrice
@@ -19,6 +20,7 @@ __all__ = [
     "Base",
     "BudgetLine",
     "BudgetSetting",
+    "CommuteTrip",
     "CsvProfile",
     "FxRate",
     "Goal",
