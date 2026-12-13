@@ -108,8 +108,11 @@ def now_myt() -> datetime:
 # ----------------------------------------------------------------------- the feed
 
 
-def parse_chart(data: dict[str, Any]) -> Quote:
-    """Daily closes from a chart response, dated in the exchange's own time zone."""
+def parse_chart(data: dict[str, Any], now: datetime | None = None) -> Quote:
+    """Closing prices of finished trading days, dated in the exchange's own time zone.
+
+    A day whose session has not closed yet is left out (its price would only be the
+    latest trade), so only closing prices are ever stored."""
     chart = data.get("chart") or {}
     if chart.get("error"):
         err = chart["error"]
@@ -135,12 +138,21 @@ def parse_chart(data: dict[str, Any]) -> Quote:
     for ts, close in zip(result.get("timestamp") or [], quotes[0].get("close") or [], strict=False):
         if close is not None and close > 0:
             out[day(ts)] = price(close)
-    # The latest trade (during the trading day this is the live price).
+    now_ts = (now or datetime.now(UTC)).timestamp()
+    session = ((meta.get("currentTradingPeriod") or {}).get("regular")) or {}
+    if session.get("end"):
+        open_day = day(int(session["end"])) if now_ts < int(session["end"]) else None
+    else:
+        # No session times given: be safe and leave out the exchange's current day.
+        open_day = day(int(now_ts))
+    # After the close, the last trade is the official closing price.
     live, live_ts = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
     if live and live_ts:
         out[day(int(live_ts))] = price(live)
+    if open_day is not None:
+        out.pop(open_day, None)
     if not out:
-        raise FeedError("no prices returned")
+        raise FeedError("no closing prices yet")
     return Quote(currency.upper() if currency else None, sorted(out.items()))
 
 

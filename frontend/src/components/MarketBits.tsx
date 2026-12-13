@@ -84,7 +84,7 @@ export function PriceFeedBar() {
             </>
           ) : (
             <>
-              {s.automatic} {s.automatic === 1 ? "security gets" : "securities get"} prices automatically
+              {s.automatic} {s.automatic === 1 ? "security gets its" : "securities get their"} closing price automatically
               {s.schedule.length > 0 ? `, at ${s.schedule.join(" and ")} each day` : " when you press Update now (no schedule is set on the server)"}
               {last && last.time && ` · last update ${formatWhen(last.time)}: ${runSummary(last)}`}
               {s.next_run && ` · next ${formatWhen(s.next_run)}`}

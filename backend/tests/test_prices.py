@@ -12,10 +12,14 @@ from tests.test_invest import account, act, api, security, transfer  # noqa: F40
 NOW = datetime(2026, 12, 31, 18, 30, tzinfo=MYT)
 
 
-def chart(closes, currency="MYR", offset=28800, live=None):
+def chart(closes, currency="MYR", offset=28800, live=None, session=None):
     """A chart response like the feed's, for days at 09:00 exchange time."""
     ts = [int(datetime(*d, 1, 0, tzinfo=UTC).timestamp()) for d, _ in closes]
     meta = {"currency": currency, "gmtoffset": offset}
+    if session:  # (start, end) of the current trading session
+        meta["currentTradingPeriod"] = {
+            "regular": {"start": int(session[0].timestamp()), "end": int(session[1].timestamp())}
+        }
     if live:
         meta["regularMarketPrice"], meta["regularMarketTime"] = (
             live[1],
@@ -35,18 +39,29 @@ def chart(closes, currency="MYR", offset=28800, live=None):
     }
 
 
-def test_parse_chart():
-    q = prices.parse_chart(
-        chart(
-            [((2026, 12, 29), 9.890000343322754), ((2026, 12, 30), None)],
-            live=((2026, 12, 31), 9.95),
-        )
+def test_parse_chart_keeps_only_closing_prices():
+    bursa = (datetime(2026, 12, 31, 9, 0, tzinfo=MYT), datetime(2026, 12, 31, 17, 0, tzinfo=MYT))
+    data = chart(
+        [((2026, 12, 29), 9.890000343322754), ((2026, 12, 30), None), ((2026, 12, 31), 9.91)],
+        live=((2026, 12, 31), 9.95),
+        session=bursa,
     )
-    assert q.currency == "MYR"
-    assert q.closes == [
+    # during trading on 31 Dec, that day's price is only the latest trade: left out
+    during = prices.parse_chart(data, datetime(2026, 12, 31, 11, 0, tzinfo=MYT))
+    assert during.closes == [(date(2026, 12, 29), Decimal("9.890000"))]
+    # after the close, the last trade is the closing price
+    after = prices.parse_chart(data, datetime(2026, 12, 31, 18, 0, tzinfo=MYT))
+    assert after.currency == "MYR"
+    assert after.closes == [
         (date(2026, 12, 29), Decimal("9.890000")),
         (date(2026, 12, 31), Decimal("9.950000")),
     ]
+    # without session times, the exchange's current day is left out to be safe
+    unknown = prices.parse_chart(
+        chart([((2026, 12, 30), 9.8), ((2026, 12, 31), 9.9)]),
+        datetime(2026, 12, 31, 18, 0, tzinfo=MYT),
+    )
+    assert [d for d, _ in unknown.closes] == [date(2026, 12, 30)]
     pence = prices.parse_chart(chart([((2026, 12, 30), 512.0)], currency="GBp", offset=0))
     assert pence.currency == "GBP" and pence.closes[0][1] == Decimal("5.12")
     with pytest.raises(FeedError, match="No data found"):
