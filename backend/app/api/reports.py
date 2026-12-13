@@ -251,6 +251,18 @@ def delete_claim(claim_id: int, db: Session = Depends(get_db), user: User = Depe
     return Response(status_code=204)
 
 
+@router.get("/tax/{ya}/receipts.zip")
+def tax_receipts_zip(ya: int, db: Session = Depends(get_db), _user: User = Depends(current_user)):
+    from fastapi.responses import StreamingResponse
+
+    f, _ = tax.receipts_zip(db, ya)
+    return StreamingResponse(
+        f,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="tax-receipts-ya{ya}.zip"'},
+    )
+
+
 @router.get("/tax/{ya}/report")
 def tax_report(
     ya: int,

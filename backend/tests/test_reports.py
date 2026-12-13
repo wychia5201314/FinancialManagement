@@ -252,6 +252,32 @@ def test_tax_relief_summary(api, book):
     csv = api.get("/api/tax/2025/report", params={"format": "csv"}).content.decode()
     assert "Great Eastern" in csv and "Entered by hand" in csv and "30500.00" in csv
 
+    # Receipts: which claims have one, and a ZIP of them for LHDN's 7-year record keeping.
+    assert rep["evidence"] == {"transactions": 9, "with_receipt": 0, "missing": 9}
+    first = life_r["receipts"][0]["txn_id"]
+    up = api.post(
+        "/api/attachments",
+        files={"file": ("policy.pdf", b"%PDF-1.4 premium statement")},
+        data={"txn_id": str(first), "read": "false"},
+    )
+    assert up.status_code == 201, up.text
+    rep2 = api.get("/api/tax/2025/report").json()
+    life2 = next(x for x in rep2["reliefs"] if x["code"] == "LIFE_INSURANCE")
+    assert (life2["with_receipt"], life2["missing_receipts"]) == (1, 1)
+    assert life2["receipts"][0]["attachments"] == 1
+    assert rep2["evidence"]["with_receipt"] == 1
+    z = api.get("/api/tax/2025/receipts.zip")
+    assert z.headers["content-type"] == "application/zip"
+    import io
+    import zipfile
+
+    names = zipfile.ZipFile(io.BytesIO(z.content)).namelist()
+    assert "summary.csv" in names and "README.txt" in names
+    pdf = [n for n in names if n.endswith(".pdf")]
+    assert len(pdf) == 1 and "Great Eastern RM2500.00" in pdf[0]
+    summary = zipfile.ZipFile(io.BytesIO(z.content)).read("summary.csv").decode()
+    assert "MISSING" in summary
+
     # Delete a claim; unlink the tag.
     api.delete(f"/api/tax/claims/{rep['claims'][2]['id']}")
     api.put("/api/tax/mappings", json={"kind": "tag", "source_id": tag_id, "relief_code": None})

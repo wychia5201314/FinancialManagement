@@ -282,6 +282,14 @@ def report(db: Session, ya: int) -> dict[str, Any]:
                 }
             )
 
+    # Which of these transactions have a receipt attached (LHDN asks for them for 7 years).
+    from app.services.receipts import counts as receipt_counts
+
+    attached = receipt_counts(db, list({rc["txn_id"] for rs in receipts.values() for rc in rs}))
+    for rs in receipts.values():
+        for rc in rs:
+            rc["attachments"] = attached.get(rc["txn_id"], 0)
+
     claims = list(db.scalars(select(TaxClaim).where(TaxClaim.ya == ya).order_by(TaxClaim.id)))
     manual: dict[str, Decimal] = defaultdict(lambda: ZERO)
     for c in claims:
@@ -307,6 +315,8 @@ def report(db: Session, ya: int) -> dict[str, Any]:
             "claimed": claimed,
             "claimable": ZERO,
             "receipts": receipts.get(r.code, []),
+            "with_receipt": sum(1 for rc in receipts.get(r.code, []) if rc["attachments"]),
+            "missing_receipts": sum(1 for rc in receipts.get(r.code, []) if not rc["attachments"]),
         }
     # Sub-limits first, then parents (claimed includes children's capped amounts).
     for r in table:
@@ -334,10 +344,16 @@ def report(db: Session, ya: int) -> dict[str, Any]:
                 "over_cap": _s(max(row["claimed"] - cap, ZERO)) if cap is not None else None,
             }
         )
+    all_rows = {rc["txn_id"]: rc for rs in receipts.values() for rc in rs}
     return {
         "ya": ya,
         "reliefs": out_rows,
         "total_claimable": _s(total),
+        "evidence": {
+            "transactions": len(all_rows),
+            "with_receipt": sum(1 for rc in all_rows.values() if rc["attachments"]),
+            "missing": sum(1 for rc in all_rows.values() if not rc["attachments"]),
+        },
         "claims": [
             {"id": c.id, "relief_code": c.relief_code, "amount": _s(c.amount), "note": c.note}
             for c in claims
@@ -378,3 +394,79 @@ def delete_claim(db: Session, claim_id: int, user_id: int) -> None:
         before={"ya": c.ya, "relief": c.relief_code, "amount": str(c.amount)},
     )
     db.delete(c)
+
+
+# --------------------------------------------------------------------------- receipts pack
+
+EXT = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf"}
+
+
+def _safe(name: str) -> str:
+    keep = "".join(c if c.isalnum() or c in " .,&()-" else " " for c in name)
+    return " ".join(keep.split())[:60] or "receipt"
+
+
+def receipts_zip(db: Session, ya: int) -> tuple[Any, int]:
+    """All receipts behind a year's reliefs, one folder per relief, with a summary.
+
+    Returns a file (positioned at the start) and how many receipts are in it."""
+    import csv
+    import io
+    import tempfile
+    import zipfile
+
+    from app.models import Attachment
+
+    r = report(db, ya)
+    out = tempfile.SpooledTemporaryFile(max_size=50 * 1024 * 1024)  # noqa: SIM115 - returned open
+    n = 0
+    summary = io.StringIO()
+    w = csv.writer(summary)
+    w.writerow(["Relief", "Claimable", "Date", "Payee", "Category / account", "Amount", "Receipt"])
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for i, row in enumerate(r["reliefs"], start=1):
+            folder = f"{i:02d} {_safe(row['name'])}"
+            w.writerow([row["name"], row["claimable"], "", "", "", "", ""])
+            for rc in row["receipts"]:
+                files = []
+                if rc["attachments"]:
+                    for a in db.scalars(
+                        select(Attachment)
+                        .where(Attachment.txn_id == rc["txn_id"])
+                        .order_by(Attachment.id)
+                    ):
+                        base = f"{rc['date']} {_safe(rc['payee'] or 'receipt')} RM{rc['amount']}"
+                        suffix = f" ({len(files) + 1})" if files else ""
+                        path = f"{folder}/{base}{suffix}.{EXT.get(a.content_type, 'bin')}"
+                        z.writestr(path, a.data, compress_type=zipfile.ZIP_STORED)
+                        files.append(path)
+                        n += 1
+                w.writerow(
+                    [
+                        "",
+                        "",
+                        rc["date"],
+                        rc["payee"],
+                        rc["category"],
+                        rc["amount"],
+                        "; ".join(files) or "MISSING",
+                    ]
+                )
+            for c in r["claims"]:
+                if c["relief_code"] == row["code"]:
+                    w.writerow(["", "", "", "Entered by hand", c["note"], c["amount"], ""])
+        w.writerow(["Total reliefs", r["total_claimable"], "", "", "", "", ""])
+        z.writestr("summary.csv", "﻿" + summary.getvalue())
+        ev = r["evidence"]
+        z.writestr(
+            "README.txt",
+            f"Tax reliefs for year of assessment {ya}\r\n\r\n"
+            f"Total reliefs: RM {r['total_claimable']}\r\n"
+            f"Transactions counted: {ev['transactions']}; with a receipt: {ev['with_receipt']}; "
+            f"without: {ev['missing']}.\r\n\r\n"
+            "One folder per relief. summary.csv lists every transaction and its receipt file\r\n"
+            "('MISSING' where none is attached). LHDN can ask for receipts for 7 years after\r\n"
+            "the year of assessment: keep this file with your records.\r\n",
+        )
+    out.seek(0)
+    return out, n

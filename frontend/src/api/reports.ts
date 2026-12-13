@@ -81,6 +81,7 @@ export interface Receipt {
   memo: string | null;
   reference: string | null;
   amount: string;
+  attachments: number;
 }
 
 export interface ReliefRow {
@@ -98,12 +99,15 @@ export interface ReliefRow {
   unused: string | null;
   over_cap: string | null;
   receipts: Receipt[];
+  with_receipt: number;
+  missing_receipts: number;
 }
 
 export interface TaxReport {
   ya: number;
   reliefs: ReliefRow[];
   total_claimable: string;
+  evidence: { transactions: number; with_receipt: number; missing: number };
   claims: { id: number; relief_code: string; amount: string; note: string | null }[];
 }
 
