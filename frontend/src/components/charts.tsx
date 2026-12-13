@@ -522,3 +522,109 @@ export function LoanChart({
     </Box>
   );
 }
+
+export interface ForecastPoint {
+  age: number;
+  year: number;
+  epf: number;
+  invest: number;
+  cash: number;
+  netWorth: number;
+}
+
+/** Retirement forecast: EPF, investments and cash stacked by age, net worth as a line. */
+export function ForecastChart({ data, retireAge, height = 280 }: { data: ForecastPoint[]; retireAge: number; height?: number }) {
+  const { ref, width } = useElementSize();
+  const [hover, setHover] = useState<number | null>(null);
+  if (data.length === 0) return null;
+  const pad = { top: 16, right: 16, bottom: 28, left: 56 };
+  const stack = data.map((d) => d.epf + d.invest + d.cash);
+  const hi = Math.max(...stack, ...data.map((d) => d.netWorth), 1);
+  const lo = Math.min(0, ...data.map((d) => d.netWorth));
+  const yt = ticks(hi, lo);
+  const w = Math.max(width - pad.left - pad.right, 10);
+  const h = height - pad.top - pad.bottom;
+  const x = (i: number) => pad.left + (data.length > 1 ? (i / (data.length - 1)) * w : w / 2);
+  const y = (v: number) => pad.top + h - ((v - yt[0]) / (yt[yt.length - 1] - yt[0] || 1)) * h;
+  const area = (lower: (d: ForecastPoint) => number, upper: (d: ForecastPoint) => number) =>
+    data.map((d, i) => `${i ? "L" : "M"}${x(i)},${y(upper(d))}`).join(" ") +
+    " " +
+    data
+      .map((d, i) => [i, d] as const)
+      .reverse()
+      .map(([i, d]) => `L${x(i)},${y(lower(d))}`)
+      .join(" ") +
+    " Z";
+  const ri = data.findIndex((d) => d.age === retireAge);
+  const every = Math.max(1, Math.ceil(data.length / Math.max(w / 44, 1)));
+  const onMove = (e: React.MouseEvent) => {
+    const rect = (e.currentTarget as SVGElement).getBoundingClientRect();
+    const i = Math.round(((e.clientX - rect.left - pad.left) / w) * (data.length - 1));
+    setHover(Math.max(0, Math.min(data.length - 1, i)));
+  };
+  const hd = hover !== null ? data[hover] : null;
+  return (
+    <Box>
+      <Legend
+        items={[
+          { color: VIZ.series1, label: "EPF" },
+          { color: VIZ.series3, label: "Investments" },
+          { color: VIZ.series2, label: "Cash" },
+          { color: VIZ.text, label: "Net worth (incl. property, less debts)", line: true },
+        ]}
+      />
+      <Box ref={ref} pos="relative" h={height} mt={6}>
+        {width > 0 && (
+          <svg width={width} height={height} role="img" aria-label="Projected savings by age" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+            {yt.map((v) => (
+              <g key={v}>
+                <line x1={pad.left} x2={pad.left + w} y1={y(v)} y2={y(v)} stroke={v === 0 ? VIZ.axis : VIZ.grid} />
+                <text x={pad.left - 6} y={y(v) + 4} textAnchor="end" fontSize={11} fill={VIZ.axis}>
+                  {compact(v)}
+                </text>
+              </g>
+            ))}
+            {data.map((d, i) =>
+              i % every === 0 ? (
+                <text key={d.age} x={x(i)} y={height - 8} textAnchor="middle" fontSize={11} fill={VIZ.axis}>
+                  {d.age}
+                </text>
+              ) : null,
+            )}
+            <path d={area(() => 0, (d) => Math.max(d.epf, 0))} fill={VIZ.series1} opacity={0.85} />
+            <path d={area((d) => Math.max(d.epf, 0), (d) => Math.max(d.epf, 0) + Math.max(d.invest, 0))} fill={VIZ.series3} opacity={0.85} />
+            <path
+              d={area(
+                (d) => Math.max(d.epf, 0) + Math.max(d.invest, 0),
+                (d) => Math.max(d.epf, 0) + Math.max(d.invest, 0) + Math.max(d.cash, 0),
+              )}
+              fill={VIZ.series2}
+              opacity={0.85}
+            />
+            <path d={data.map((d, i) => `${i ? "L" : "M"}${x(i)},${y(d.netWorth)}`).join(" ")} fill="none" stroke={VIZ.text} strokeWidth={2} />
+            {ri >= 0 && (
+              <g>
+                <line x1={x(ri)} x2={x(ri)} y1={pad.top} y2={pad.top + h} stroke={VIZ.text} strokeDasharray="4 3" />
+                <text x={x(ri) + 4} y={pad.top + 10} fontSize={11} fill={VIZ.text}>
+                  Retire at {retireAge}
+                </text>
+              </g>
+            )}
+            {hd && <line x1={x(hover!)} x2={x(hover!)} y1={pad.top} y2={pad.top + h} stroke={VIZ.axis} />}
+          </svg>
+        )}
+        {hd && (
+          <Tooltip x={x(hover!)} y={pad.top + 30} width={width}>
+            <Text size="xs" fw={600} mb={2}>
+              Age {hd.age} ({hd.year})
+            </Text>
+            <TipRow color={VIZ.series1} label="EPF" value={formatAmount(hd.epf)} />
+            <TipRow color={VIZ.series3} label="Investments" value={formatAmount(hd.invest)} />
+            <TipRow color={VIZ.series2} label="Cash" value={formatAmount(hd.cash)} />
+            <TipRow color={VIZ.text} label="Net worth" value={formatAmount(hd.netWorth)} />
+          </Tooltip>
+        )}
+      </Box>
+    </Box>
+  );
+}
