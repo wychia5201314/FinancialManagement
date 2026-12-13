@@ -7,6 +7,7 @@ from app.models.imports import CsvProfile, ImportBatch, ImportRule
 from app.models.invest import FxRate, InvTxn, Security, SecurityPrice
 from app.models.ledger import Account, Payee, Posting, Tag, Txn, txn_tag
 from app.models.loan import Loan, LoanRateChange
+from app.models.notification import Notification, PushSubscription
 from app.models.tax import TaxClaim, TaxRelief, TaxReliefMap
 from app.models.user import RecoveryCode, User, UserSession
 
@@ -25,6 +26,8 @@ __all__ = [
     "ImportRule",
     "InvTxn",
     "Loan",
+    "Notification",
+    "PushSubscription",
     "LoanRateChange",
     "Payee",
     "Posting",

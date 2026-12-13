@@ -1,9 +1,12 @@
-import { ActionIcon, Alert, Button, Card, Center, Group, Loader, Modal, Progress, ScrollArea, Select, SimpleGrid, Stack, Table, Text, TextInput, Textarea, Tooltip } from "@mantine/core";
+import { ActionIcon, Alert, Anchor, Button, Card, Center, FileButton, Group, Loader, Modal, Progress, ScrollArea, Select, SimpleGrid, Stack, Table, Text, TextInput, Textarea, Tooltip } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
 
 import { csvUrl, reportsApi, type ReliefRow, type TaxMapping } from "../api/reports";
+import { attachmentsApi, fileUrl, uploadAttachment } from "../api/attachments";
 import { ledgerApi } from "../api/ledger";
+import { ACCEPT } from "../components/Attachments";
+import { shrinkImage } from "../image";
 import { Money } from "../components/Money";
 import { VIZ } from "../components/charts";
 import { centsToString, formatAmount, formatDate, formatMoney, parseCents, todayMY } from "../lib";
@@ -80,7 +83,30 @@ export function TaxReliefReport() {
                 Deducted from total income before tax is worked out.
               </Text>
             </Card>
-            <Card withBorder style={{ gridColumn: "span 2" }}>
+            <Card withBorder>
+              <Text size="sm" c="dimmed">
+                Receipts kept
+              </Text>
+              <Text fz={26} fw={700} style={num}>
+                {r.evidence.with_receipt} of {r.evidence.transactions}
+              </Text>
+              <Progress
+                value={r.evidence.transactions ? (r.evidence.with_receipt / r.evidence.transactions) * 100 : 0}
+                size="sm"
+                radius="xl"
+                color={r.evidence.missing ? VIZ.warning : VIZ.good}
+                aria-label="Share of claims with a receipt"
+              />
+              <Group justify="space-between" mt={6} className="no-print">
+                <Text size="xs" c="dimmed">
+                  {r.evidence.missing ? `${r.evidence.missing} without a receipt` : "Every claim has a receipt"}
+                </Text>
+                <Button size="compact-xs" variant="light" component="a" href={`/api/tax/${r.ya}/receipts.zip`}>
+                  Download all (ZIP)
+                </Button>
+              </Group>
+            </Card>
+            <Card withBorder>
               <Text size="sm" fw={600}>
                 Before you file
               </Text>
@@ -103,6 +129,7 @@ export function TaxReliefReport() {
                     <Table.Th ta="right">By hand</Table.Th>
                     <Table.Th ta="right">Claimable</Table.Th>
                     <Table.Th w={150}>Used of cap</Table.Th>
+                    <Table.Th ta="center">Receipts</Table.Th>
                     <Table.Th w={40} className="no-print" />
                   </Table.Tr>
                 </Table.Thead>
@@ -175,6 +202,13 @@ export function TaxReliefReport() {
                               </Stack>
                             )}
                           </Table.Td>
+                          <Table.Td ta="center">
+                            {x.receipts.length > 0 && (
+                              <Text size="xs" style={num} c={x.missing_receipts ? "orange.8" : "teal.8"} fw={600}>
+                                {x.missing_receipts ? `${x.with_receipt}/${x.receipts.length}` : "✓ all"}
+                              </Text>
+                            )}
+                          </Table.Td>
                           <Table.Td className="no-print">
                             <Tooltip label="Edit name, cap or note">
                               <ActionIcon
@@ -193,7 +227,7 @@ export function TaxReliefReport() {
                         </Table.Tr>
                         {open === x.code && (
                           <Table.Tr>
-                            <Table.Td colSpan={8} bg="gray.0">
+                            <Table.Td colSpan={9} bg="gray.0">
                               <Table verticalSpacing={2} fz="xs">
                                 <Table.Tbody>
                                   {x.receipts.map((rc, i) => (
@@ -204,6 +238,9 @@ export function TaxReliefReport() {
                                       <Table.Td c="dimmed">{[rc.memo, rc.reference].filter(Boolean).join(" · ")}</Table.Td>
                                       <Table.Td ta="right" style={num}>
                                         {formatAmount(rc.amount)}
+                                      </Table.Td>
+                                      <Table.Td w={150} className="no-print">
+                                        <ReceiptCell txnId={rc.txn_id} count={rc.attachments} />
                                       </Table.Td>
                                     </Table.Tr>
                                   ))}
@@ -227,6 +264,43 @@ export function TaxReliefReport() {
       )}
       <EditRelief ya={ya} relief={editing} onClose={() => setEditing(null)} />
     </Stack>
+  );
+}
+
+/** A claim's receipt: a link to it, or a button to attach one now. */
+function ReceiptCell({ txnId, count }: { txnId: number; count: number }) {
+  const qc = useQueryClient();
+  const list = useQuery({ queryKey: ["attachments", txnId], queryFn: () => attachmentsApi.forTxn(txnId), enabled: count > 0 });
+  const add = useMutation({
+    mutationFn: async (f: File) => {
+      const { blob, name } = await shrinkImage(f);
+      await uploadAttachment(blob, name, { txnId, read: false });
+    },
+    onSuccess: () => qc.invalidateQueries(),
+  });
+  if (count > 0)
+    return (
+      <Group gap={4}>
+        {(list.data ?? []).map((a) => (
+          <Anchor key={a.id} href={fileUrl(a.id)} target="_blank" rel="noopener" size="xs">
+            📎 {a.content_type === "application/pdf" ? "PDF" : "photo"}
+          </Anchor>
+        ))}
+      </Group>
+    );
+  return (
+    <Group gap={6} wrap="nowrap">
+      <Text size="xs" c="orange.8">
+        missing
+      </Text>
+      <FileButton onChange={(f) => f && add.mutate(f)} accept={ACCEPT}>
+        {(props) => (
+          <Button {...props} size="compact-xs" variant="subtle" loading={add.isPending}>
+            Attach
+          </Button>
+        )}
+      </FileButton>
+    </Group>
   );
 }
 

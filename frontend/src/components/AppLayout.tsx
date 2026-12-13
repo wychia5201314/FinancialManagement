@@ -10,6 +10,7 @@ import { isMoneyAccount } from "../accountKinds";
 import { useAuth } from "../auth";
 import { formatAmount } from "../lib";
 import { flushQueue } from "../offline";
+import { Bell } from "./Bell";
 
 const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/", label: "Dashboard" },
@@ -24,7 +25,9 @@ const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/schedules", label: "Scheduled" },
   { to: "/receipts", label: "Receipts" },
   { to: "/budget", label: "Budget" },
+  { to: "/forecast", label: "Retirement & goals" },
   { to: "/reports", label: "Reports" },
+  { to: "/insights", label: "Insights" },
   { to: "/settings", label: "Settings" },
 ];
 
@@ -58,6 +61,7 @@ export function AppLayout() {
             <Text fw={700}>Financial Management</Text>
           </Group>
           <Group>
+            <Bell />
             <Text size="sm" c="dimmed" visibleFrom="xs">
               {me?.username}
             </Text>

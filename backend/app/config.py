@@ -38,6 +38,19 @@ class Settings(BaseSettings):
     # Empty turns the schedule off (prices can still be updated from the app).
     price_update_times: str = ""
 
+    # Alerts: how often to check (minutes; 0 turns the background check off).
+    alert_check_minutes: int = 0
+    # Who push services can contact about this server (required by Web Push).
+    alert_contact: str = "mailto:owner@localhost"
+    # Email alerts (optional): an SMTP account, e.g. Gmail with an app password.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_starttls: bool = True
+    alert_email_to: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

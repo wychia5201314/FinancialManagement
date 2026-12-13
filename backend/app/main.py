@@ -4,12 +4,15 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api import (
+    alerts,
     attachments,
     auth,
     budget,
     control,
+    forecast,
     health,
     imports,
+    insights,
     invest,
     ledger,
     loans,
@@ -18,6 +21,7 @@ from app.api import (
 )
 from app.config import get_settings
 from app.db import get_sessionmaker
+from app.services.alerts import AlertScheduler
 from app.services.ledger import LedgerError
 from app.services.prices import PriceScheduler, parse_times
 
@@ -27,13 +31,18 @@ CSRF_HEADER = "x-requested-with"
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    times = parse_times(get_settings().price_update_times)
-    scheduler = PriceScheduler(times, get_sessionmaker()) if times else None
-    if scheduler:
-        scheduler.start()
+    settings = get_settings()
+    times = parse_times(settings.price_update_times)
+    jobs = []
+    if times:
+        jobs.append(PriceScheduler(times, get_sessionmaker()))
+    if settings.alert_check_minutes > 0:
+        jobs.append(AlertScheduler(settings.alert_check_minutes, get_sessionmaker()))
+    for job in jobs:
+        job.start()
     yield
-    if scheduler:
-        scheduler.shutdown()
+    for job in jobs:
+        job.shutdown()
 
 
 def create_app() -> FastAPI:
@@ -70,6 +79,9 @@ def create_app() -> FastAPI:
     app.include_router(control.router)
     app.include_router(loans.router)
     app.include_router(attachments.router)
+    app.include_router(forecast.router)
+    app.include_router(insights.router)
+    app.include_router(alerts.router)
     return app
 
 
