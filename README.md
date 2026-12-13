@@ -13,6 +13,7 @@ A self-hosted, web-based personal finance app (income and expense tracking, budg
 - **Retirement & goals:** a year-by-year forecast of EPF, investments and cash to retirement and beyond, against KWSP's benchmarks, with what-ifs; savings goals on track or behind.
 - **Insights:** subscriptions and bills found in your history (price rises, ones that stopped), and how this month's spending differs from usual.
 - **Alerts:** bills due, budgets running out, large or unusual payments, low balances and backup problems, in the bell, on your phone (installed app) and optionally by email.
+- **Commute:** screenshots of the SimplyGo app's history are read on your server into bus and MRT trips and top-ups, recorded in your SimplyGo card's SGD account, with a monthly commute report.
 - **Going live: follow [docs/GO-LIVE.md](docs/GO-LIVE.md)** (server, Tailscale, backups, restore drill, Quicken migration and the one-month parallel run).
 
 ## Moving your Quicken data across

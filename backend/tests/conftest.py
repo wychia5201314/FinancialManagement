@@ -61,7 +61,7 @@ def clean_tables() -> Iterator[None]:
                 " budget_line, budget_setting, goal, tax_relief, tax_relief_map, tax_claim,"
                 " inv_txn, security_price, security, fx_rate,"
                 " reconciliation, app_setting, schedule, loan_rate_change, loan, attachment,"
-                " notification, push_subscription,"
+                " notification, push_subscription, commute_trip,"
                 " account RESTART IDENTITY CASCADE"
             )
         )
