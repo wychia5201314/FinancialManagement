@@ -680,7 +680,7 @@ Asked for after Phase 7: track how the shares move each day without entering pri
   - **Use suggested quote symbols** applies them all at once.
 - **What gets fetched.** Daily closing prices for every security with a quote symbol, and daily ringgit rates for every foreign currency in use (`USDMYR=X`).
   - The first update fetches a year of history. After that, each update re-fetches the last week to fill any gaps.
-  - During trading hours the latest trade is stored as today's price.
+  - Only closing prices are stored. A day whose trading session hasn't closed yet is left out, including when **Update now** is pressed during trading hours; it is picked up at the next update after the close.
 - **The feed.** It is Yahoo Finance's public chart data: free, no key, and covering Bursa, the US, SGX, HKEX and London.
   - It is unofficial, so it may change. If it does, entering and pasting prices still works.
   - Unit trusts have no feed and stay manual.
