@@ -9,6 +9,10 @@ A self-hosted, web-based personal finance app (income and expense tracking, budg
 - **Receipts:** photos or PDFs on transactions, read on your own server (Tesseract) to suggest the shop, date and total, and matched to the transaction with the same amount.
 - **Statements:** CSV or PDF (password-protected PDFs too) into the same review, checked against the statement's balances.
 - **Phone:** install the app from the browser (Share › Add to Home Screen on iPhone; Install app on Android). **Capture** takes a receipt photo or a quick entry, even without signal.
+- **Tax season:** the tax relief report shows which claims have a receipt, and downloads all of a year's receipts as a ZIP (one folder per relief).
+- **Retirement & goals:** a year-by-year forecast of EPF, investments and cash to retirement and beyond, against KWSP's benchmarks, with what-ifs; savings goals on track or behind.
+- **Insights:** subscriptions and bills found in your history (price rises, ones that stopped), and how this month's spending differs from usual.
+- **Alerts:** bills due, budgets running out, large or unusual payments, low balances and backup problems, in the bell, on your phone (installed app) and optionally by email.
 - **Going live: follow [docs/GO-LIVE.md](docs/GO-LIVE.md)** (server, Tailscale, backups, restore drill, Quicken migration and the one-month parallel run).
 
 ## Moving your Quicken data across

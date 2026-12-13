@@ -768,3 +768,53 @@ Asked for after Phase 7: track how the shares move each day without entering pri
   - three receipts were read correctly (supermarket, petrol, electricity bill PDF), one attached to its card transaction and one turned into a transaction;
   - the phone app was installed and tested on an emulated iPhone: photo capture, an entry made offline and sent on reconnecting;
   - a password-protected PDF statement was imported with its balance check passing.
+
+## 19. Phase 9: what was built (13 Dec 2026)
+
+Chosen after Phase 8: a tax-season pack, a retirement and goal forecast, subscription and spending insights, and reminders and alerts.
+
+**Tax-season pack** (`app/services/tax.py`)
+- **Receipts per claim.** The tax relief report shows which claims have a receipt: per relief ("3/5" or "✓ all"), and in total with a progress bar. Each claim without one has an **Attach** button.
+- **Download all (ZIP)** for a year of assessment:
+  - one folder per relief, with files named by date, payee and amount;
+  - `summary.csv` listing every transaction and its receipt file, with MISSING where there is none;
+  - a README that notes LHDN's 7-year record keeping.
+
+**Retirement and goal forecast** (`app/services/forecast.py`, Retirement & goals page)
+- **The pace** comes from the last 12 months: income and spending, EPF contributions (including those inside salary splits), loan principal repaid, and the savings left after these.
+- **The projection runs year by year:**
+  - EPF, investments and cash grow at their expected rates.
+  - Contributions rise with salary.
+  - Loans follow their own schedules; once a loan is paid off, its principal becomes savings.
+  - Property is included in net worth.
+- **In retirement,** spending is drawn from cash, then investments, then EPF. It shows how long the money lasts, any shortfall, and the extra monthly saving that would make it last (found by bisection).
+- **EPF at 55** is compared with KWSP's retirement savings benchmarks (editable defaults: Basic RM 390k, Adequate RM 650k, Enhanced RM 1.3m).
+- **Display:** amounts in today's or future ringgit; assumptions saved, with what-ifs without saving.
+- **Savings goals:** the last 6 months' pace, the projected date, and on track or behind.
+
+**Insights** (`app/services/insights.py`, Insights page)
+- **Recurring charges:** the same payee and category at a steady interval, at least three times.
+  - Typical amount, yearly cost and next date.
+  - **Price rises:** a step up from a steady amount.
+  - Bills that vary; ones that seem to have stopped; ones not seen yet.
+  - Salary deductions and loan instalments are left out.
+- **Spending changes:** a month against the three before, by category and payee; unusually large payments (3× that payee's median); new payees.
+
+**Reminders and alerts** (`app/services/alerts.py`, migration `0011`, the bell, Settings › Alerts)
+- **What it watches:** checks run every 15 minutes (`ALERT_CHECK_MINUTES`) and record each event once:
+  - bills and instalments due, and recurring charges expected
+  - budgets at 90% and 100% (categories with their own budget)
+  - payments over an amount, and unusual ones
+  - price rises
+  - low bank balances (off by default)
+  - a failing backup or price update
+- **Delivery:**
+  - **Web Push** to each device where it's turned on: the installed app on Android, iOS 16.4+, Windows and Mac. The keys are made on the server; payloads are encrypted end to end; unsubscribed devices are forgotten.
+  - Optionally by **email** over SMTP, set in `.env`.
+  - **Quiet hours** (22:00 to 08:00 by default) hold alerts until morning.
+  - Everything also shows in the bell, with an unread count.
+
+**Verification**
+- 151 backend tests (11 new): tax receipt counts and the ZIP; the forecast pace and a flat projection checked by hand, money running out and the extra saving that fixes it, and goal pace; subscriptions (monthly, yearly, varying, stopped, a price rise, salary deductions and loans excluded) and spending changes; alerts found once, a new level re-alerting, quiet hours, push and email delivery (simulated) and a test alert.
+- A browser walkthrough on the 10-year sample of the tax page (a receipt attached, ZIP downloaded), the forecast, both insights tabs, the bell and the alert settings.
+- Push delivery to a real phone, and email, need the server. They can't be reached from the development sandbox.

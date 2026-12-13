@@ -165,6 +165,8 @@ docker compose exec api python -m app.cli create-user <your-username>
    - Android (Chrome): menu › **Install app**.
 
    It opens full screen. **Capture** is there for photographing receipts or noting spending on the go. Entries made without signal wait on the phone and are sent when it reconnects.
+5. **Turn on alerts on each device:** Settings › Alerts › **Turn on for this device**, and allow notifications. On iPhone this works in the installed app (iOS 16.4 or later). Press **Send a test alert** to check.
+   - For email alerts as well, add an SMTP account to `.env` (with Gmail: an app password, `SMTP_HOST=smtp.gmail.com`), set `ALERT_EMAIL_TO`, then run `deploy/update.sh --no-pull`.
 
 ## 6. Encrypted off-site backups
 
@@ -282,6 +284,8 @@ For one month, keep both:
 | Quarterly | `scripts/restore-drill.sh` |
 | When a new version is ready | `cd /opt/finance && deploy/update.sh`: it backs up first, then updates and checks the app is up |
 | Each January | Reports › Tax reliefs: **Start YA** for the new year and adjust the caps the Budget changed |
+| Before e-Filing (March to April) | Reports › Tax reliefs: attach any missing receipts, then **Download all (ZIP)** and keep it with your records for 7 years |
+| Twice a year | **Retirement & goals**: update the assumptions (EPF dividend, salary) and check you're on track; **Insights**: cancel subscriptions you no longer use |
 
 **Server reboots** for kernel updates: Docker restarts the app by itself. To reboot by hand, run `sudo reboot`.
 
