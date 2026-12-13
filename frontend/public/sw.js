@@ -1,7 +1,7 @@
 /* Service worker: lets the app open quickly and without a connection.
  * Only the app itself is cached (HTML, scripts, styles, icons). Your financial data
  * (anything under /api/) is never stored by it: it always comes from the server. */
-const CACHE = "fm-app-v1";
+const CACHE = "fm-app-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -49,4 +49,40 @@ self.addEventListener("fetch", (e) => {
       ),
     );
   }
+});
+
+// Alerts from the server (Web Push). The message is encrypted end to end: the push
+// service in between can't read it.
+self.addEventListener("push", (e) => {
+  let data = { title: "Financial Management", body: "", url: "/" };
+  try {
+    data = { ...data, ...e.data.json() };
+  } catch {
+    /* not JSON */
+  }
+  e.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url: data.url },
+      tag: data.url,
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || "/", location.origin).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ("focus" in c) {
+          c.navigate(url);
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
 });

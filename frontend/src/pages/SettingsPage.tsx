@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { authApi } from "../api/client";
 import { controlApi } from "../api/control";
+import { AlertsCard } from "../components/AlertsCard";
 import { DateField } from "../components/DateField";
 import { formatDate } from "../lib";
 import { RecoveryCodes } from "../components/RecoveryCodes";
@@ -13,6 +14,7 @@ export function SettingsPage() {
     <Stack maw={520}>
       <Title order={2}>Settings</Title>
       <SystemCard />
+      <AlertsCard />
       <PeriodLock />
       <ChangePassword />
       <NewRecoveryCodes />

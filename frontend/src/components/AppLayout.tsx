@@ -10,6 +10,7 @@ import { isMoneyAccount } from "../accountKinds";
 import { useAuth } from "../auth";
 import { formatAmount } from "../lib";
 import { flushQueue } from "../offline";
+import { Bell } from "./Bell";
 
 const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/", label: "Dashboard" },
@@ -60,6 +61,7 @@ export function AppLayout() {
             <Text fw={700}>Financial Management</Text>
           </Group>
           <Group>
+            <Bell />
             <Text size="sm" c="dimmed" visibleFrom="xs">
               {me?.username}
             </Text>
