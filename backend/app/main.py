@@ -11,6 +11,7 @@ from app.api import (
     forecast,
     health,
     imports,
+    insights,
     invest,
     ledger,
     loans,
@@ -72,6 +73,7 @@ def create_app() -> FastAPI:
     app.include_router(loans.router)
     app.include_router(attachments.router)
     app.include_router(forecast.router)
+    app.include_router(insights.router)
     return app
 
 
