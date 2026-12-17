@@ -34,26 +34,78 @@ Your Quicken file stays on your own computer or server: run the app locally (bel
 | Web server | Caddy (serves the UI, automatic HTTPS, proxies `/api`) |
 | Packaging | Docker Compose |
 
-## Run the whole app (the way the server will)
+## Try it on your Windows PC or Mac
 
-Needs Docker Desktop (Windows/macOS) or Docker Engine (Linux).
+This runs the whole app on your own computer, exactly as the server will. It's also the private way to do your first Quicken migration. To run it on a cloud server instead, follow [docs/GO-LIVE.md](docs/GO-LIVE.md).
 
-1. Copy `.env.example` to `.env`.
-2. Fill in `POSTGRES_PASSWORD` (any long random string) and `ENCRYPTION_KEY` (output of `scripts/generate-key.sh`).
-3. For a local trial on your own computer, also set `COOKIE_SECURE=false` (the other defaults already serve the app on http://localhost:8080). On the server, follow [docs/GO-LIVE.md](docs/GO-LIVE.md) instead.
-4. Start the stack:
+### What to install
+
+| | Windows 10/11 (64-bit) | macOS (Apple silicon or Intel) |
+|---|---|---|
+| **Docker Desktop** (required) | From docker.com. Allow it to turn on **WSL 2** when it asks, then restart. | From docker.com; pick the Apple-chip or Intel download. |
+| **Git** | **Git for Windows** from git-scm.com. It includes **Git Bash**, which you'll use to type the commands below. | Run `xcode-select --install` in Terminal, or install **GitHub Desktop**. |
+| **Browser** | Chrome or Edge | Safari or Chrome |
+| **Authenticator app** | Google or Microsoft Authenticator on your phone. Two-factor sign-in is required. | Same |
+
+Docker Desktop is free for personal use. You don't need to install Python, Node.js, PostgreSQL or Tesseract: they all run inside Docker.
+
+**PC requirements:**
+- Memory: 8 GB or more.
+- Disk: about 5 GB free.
+- Windows only: virtualisation must be on in the BIOS. Docker Desktop will tell you if it isn't.
+
+### Running it (about 15 minutes the first time)
+
+1. **Start Docker Desktop** and wait until it says it's running.
+2. Open **Git Bash** (Windows) or **Terminal** (Mac).
+3. **Download the app.** The repository is private, so Git will ask you to sign in to GitHub; a browser window opens for that. Alternatively, download the ZIP from the repository page on GitHub while signed in.
+
+```bash
+git clone https://github.com/wychia5201314/FinancialManagement.git && cd FinancialManagement
+```
+
+4. **Create the settings file:**
+
+```bash
+cp .env.example .env
+```
+
+5. **Make a secret key** (this works the same on Windows and Mac):
+
+```bash
+docker run --rm python:3.12-slim python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
+```
+
+6. **Edit the settings.** Open `.env` in Notepad (Windows) or TextEdit (Mac) and set these three lines:
+   - `POSTGRES_PASSWORD=` any long password you make up
+   - `ENCRYPTION_KEY=` the key printed in step 5
+   - `COOKIE_SECURE=false`, because a local trial uses plain http
+
+   **Save both the password and the key in your password manager.** Your data and sign-in depend on them.
+
+7. **Build and start.** The first time takes 5 to 10 minutes:
 
 ```bash
 docker compose up -d --build
 ```
 
-5. Create your account. You'll be asked for a password of at least 12 characters:
+8. **Create your account.** You'll be asked for a password of at least 12 characters:
 
 ```bash
-docker compose exec api python -m app.cli create-user <your-username>
+docker compose exec api python -m app.cli create-user owner
 ```
 
-6. Open http://localhost:8080 (or `https://<your domain>` on the server) and sign in. On first sign-in, scan the QR code with an authenticator app and **save the recovery codes**.
+9. **Open http://localhost:8080** in your browser and sign in. Scan the QR code with your authenticator app and **save the recovery codes**.
+
+### Good to know
+
+- **Stopping and starting:** stop with `docker compose down` and start again with `docker compose up -d`. Your data is kept. **Never add `-v`** to the stop command, because that deletes all the data.
+- **Updating:** run `git pull` in the app folder, then the step 7 command again.
+- **What works locally:** everything. That includes the Quicken import, receipt reading, PDF statements, SimplyGo screenshots, daily share prices, the forecast and alerts.
+- **Notifications:** you can turn on notifications on the PC in Chrome or Edge. Phone notifications and installing the phone app need the server set up as described in [docs/GO-LIVE.md](docs/GO-LIVE.md), because phones can't reach `localhost` on your PC.
+- **Forgotten password or lost phone:** see "Backups and recovery" below.
+
+### Backups and recovery
 
 Nightly backups go to `BACKUP_DIR` (default `./backups`), kept for 30 days. With `OFFSITE_REMOTE` and `AGE_RECIPIENT` set, each one is also encrypted with your age public key and copied to cloud storage (see [deploy/offsite/README.md](deploy/offsite/README.md)). **Settings › System** shows when the last backup ran.
 
@@ -69,7 +121,7 @@ To restore one, which replaces all current data (it backs up the current data fi
 scripts/restore.sh backups/finance-YYYYMMDD-HHMMSS.dump
 ```
 
-**Keep `.env` safe.** In particular, keep `ENCRYPTION_KEY` with your backups. If you lose your phone and your recovery codes, reset two-factor from the server:
+**Keep `.env` safe.** In particular, keep `ENCRYPTION_KEY` with your backups. If you lose your phone and your recovery codes, reset two-factor (in the app folder, or on the server):
 
 ```bash
 docker compose exec api python -m app.cli reset-2fa <your-username>
